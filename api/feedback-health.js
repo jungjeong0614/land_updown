@@ -1,0 +1,2 @@
+const s=require('../lib/feedback-store.cjs');
+module.exports=async(req,res)=>{s.init(res);if(process.env.VERCEL_ENV!=='preview'||req.method!=='GET')return res.status(404).end();try{s.config();await s.db('feedback?select=id&limit=1');await s.limit(req,'preview-health',100,3600,true);return res.json({ok:true,database:true,rateLimit:true,sessionConfig:true})}catch(e){return res.status(503).json({ok:false,error:e.status?e.message:'연결 확인 실패'})}};
