@@ -9,7 +9,7 @@ const cityKey=(p,g)=>p+':'+g.split(' ')[0];
 function districtsFor(p){return provinces(p).flatMap(pr=>cities(pr).map(city=>({key:pr+':'+city,label:(p==='all'?labels[pr]+' ':'')+city})))}
 const legacy=(prefix,n)=>Array.from({length:n},(_,i)=>'data/'+prefix+String(i).padStart(2,'0')+'.js');
 function plan(p,year,month,selected){const paths=[];for(const pr of provinces(p)){const cs=cities(pr).filter(c=>!selected.size||selected.has(pr+':'+c));if(!cs.length)continue;
-if(pr==='seoul'){if(year===2025&&month===9){paths.push({p:pr,path:'data/v2/seoul-default-202509.json',type:'json'});}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
+if(pr==='seoul'){if(year===2025&&month===9){paths.push({p:pr,path:'data/v2/seoul-default-202509-int.json',type:'json'});}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
 for(const [y,group] of Object.entries(manifest[pr]||{})){if(+y<year)continue;for(const c of cs){if(group[c])paths.push({p:pr,path:group[c].path,type:'gzip',trades:group[c].trades,bytes:group[c].bytes})}}
 }return {paths,selected:new Set(selected),key:JSON.stringify([paths.map(x=>x.path),[...selected].sort()])}}
 const cache=new Map();let cacheChars=0;const maxChars=12*1024*1024;
@@ -17,7 +17,7 @@ function getText(path){if(cache.has(path)){const hit=cache.get(path);cache.delet
 async function decode(file){const text=await getText(file.path);if(file.type==='json')return JSON.parse(text);if(file.type==='legacy'){const start=text.indexOf('['),end=text.lastIndexOf(']');if(start<0||end<start)throw Error('기존 데이터 형식 오류');return JSON.parse(text.slice(start,end+1))}
 if(file.bytes&&text.trim().length!==file.bytes)throw Error('데이터 길이 불일치');if(typeof DecompressionStream==='undefined')throw Error('이 브라우저는 압축 데이터 조회를 지원하지 않습니다. 최신 브라우저를 이용해주세요.');const bytes=Uint8Array.from(atob(text.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const rows=JSON.parse(await new Response(stream).text());if(file.trades&&rows.reduce((n,r)=>n+r[5].length,0)!==file.trades)throw Error('거래 건수 불일치');return rows}
 async function load(spec,progress=()=>{},active=()=>true){const map=new Map();let cursor=0,done=0;
-function add(p,rows){for(const r of rows){const [g,d,n,a,j,tx]=r;if(spec.selected.size&&!spec.selected.has(cityKey(p,g)))continue;const k=JSON.stringify([p,g.trim(),d.trim(),n.trim(),Number(a),j.trim()]);if(!map.has(k))map.set(k,[g,d,n,a,j,[],p]);const bucket=map.get(k)[5];for(const t of tx)bucket.push(t)}}
+function add(p,rows){for(const r of rows){const [g,d,n,a,j,tx]=r;if(spec.selected.size&&!spec.selected.has(cityKey(p,g)))continue;const area=Math.floor(Number(a));const k=JSON.stringify([p,g.trim(),d.trim(),n.trim(),area,j.trim()]);if(!map.has(k))map.set(k,[g,d,n,area,j,[],p]);const bucket=map.get(k)[5];for(const t of tx)bucket.push(t)}}
 async function worker(){while(active()&&cursor<spec.paths.length){const f=spec.paths[cursor++];const rows=await decode(f);if(!active())return;add(f.p,rows);done++;progress(done,spec.paths.length)}}
 await Promise.all(Array.from({length:Math.min(6,spec.paths.length)},worker));if(!active())return null;const result=[...map.values()];for(const r of result)r[5].sort((a,b)=>a[0]-b[0]);return result}
 return {labels,years,provinces,districtsFor,cityKey,plan,load};
