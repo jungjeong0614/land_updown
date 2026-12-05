@@ -64,7 +64,12 @@ async function collect(period){
     apartments:byEvent(['customEvent:province','customEvent:region','customEvent:neighborhood','customEvent:apartment_name'],'click_naver_land'),
     regions:byEvent(['customEvent:province','customEvent:region'],'search'),
     areas:byEvent(['customEvent:area_band'],'search'),
-    prices:byEvent(['customEvent:price_min','customEvent:price_max'],'search')
+    prices:byEvent(['customEvent:price_min','customEvent:price_max'],'search'),
+    months:byEvent(['customEvent:base_year','customEvent:base_month'],'search'),
+    views:byEvent(['customEvent:view_mode'],'select_result_view'),
+    channelSearch:byEvent(['sessionSourceMedium'],'search','100'),
+    channelClicks:byEvent(['sessionSourceMedium'],'click_naver_land','100'),
+    dailySearch:byEvent(['date'],'search','100')
   };
   const result={}, errors={};
   const entries=Object.entries(requests);
