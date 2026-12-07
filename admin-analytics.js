@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('ko-KR');
 const pretty=n=>Number.isFinite(n)?nf.format(n):'—';
 const pct=(n,d)=>Number.isFinite(n)&&Number.isFinite(d)&&d>0?(100*n/d).toFixed(1)+'%':'—';
-const labels={seoul:'서울',gyeonggi:'경기',incheon:'인천',all:'전체',multiple:'복수 지역',area:'전체보기',complex:'단지별보기',mobile:'모바일',desktop:'PC',tablet:'태블릿',page_view:'페이지 조회',search:'조건 검색 완료',search_price_range:'가격 조건 적용',click_naver_land:'네이버부동산 클릭',download_csv:'CSV 다운로드',select_province:'시도 선택',select_region:'지역 선택',select_result_view:'보기 방식 선택',toggle_complex_detail:'단지 상세 펼치기/접기',reset_filters:'조건 초기화'};
+const labels={seoul:'서울',gyeonggi:'경기',incheon:'인천',all:'전체',multiple:'복수 지역',area:'전체보기',complex:'단지별보기',mobile:'모바일',desktop:'PC',tablet:'태블릿',page_view:'페이지 조회',search:'조건 검색 완료',search_price_range:'가격 조건 적용',click_naver_land:'네이버부동산 클릭',download_csv:'CSV 다운로드',select_province:'시도 선택',select_region:'지역 선택',select_result_view:'보기 방식 선택',toggle_complex_detail:'단지 상세 펼치기/접기',reset_filters:'조건 초기화',open_market_report:'시장 리포트 이동',view_market_report:'시장 리포트 조회',open_usage_guide:'이용 가이드 이동',view_usage_guide:'이용 가이드 조회',open_privacy_policy:'개인정보처리방침 이동',view_privacy_policy:'개인정보처리방침 조회',report_to_search:'리포트에서 검색 이동'};
 const label=v=>labels[v]|| (v==='(not set)'?'미설정':v)||'미설정';
 const eventLabel=v=>label(v);
 const node=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=String(t);if(cls)n.className=cls;return n};
