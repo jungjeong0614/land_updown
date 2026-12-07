@@ -11,5 +11,6 @@
       "destination": "/admin.html"
     }
   ],
-  "buildCommand": "node scripts/generate-market.cjs"
+  "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs",
+  "outputDirectory": "public"
 }
