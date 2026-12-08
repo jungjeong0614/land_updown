@@ -1,0 +1,24 @@
+name: Compare peer results before and after MOLIT
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/diagnose-peer-live.cjs'
+      - '.github/workflows/peer-live-diagnosis.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: molit-data
+          path: published-snapshot
+          persist-credentials: false
+      - run: node scripts/diagnose-peer-live.cjs published-snapshot
