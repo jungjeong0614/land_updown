@@ -1,0 +1,36 @@
+name: Toss test bundle
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'toss-app/**'
+      - '.github/workflows/toss-test-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: toss-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Collect official SDK output
+        run: |
+          mkdir -p artifacts
+          find . -maxdepth 4 -type f -name '*.ait' -not -path './node_modules/*' -not -path './artifacts/*' -exec cp {} artifacts/ \;
+          test -n "$(find artifacts -name '*.ait' -print -quit)"
+          ls -lh artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: land-updown-test-bundle
+          path: toss-app/artifacts/*.ait
+          if-no-files-found: error
+          retention-days: 7
