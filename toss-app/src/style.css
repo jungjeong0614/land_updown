@@ -48,3 +48,27 @@ nav button{padding:0;min-width:0}
 .results .message{padding:7px 0}
 @media(max-width:340px){main{padding-left:10px;padding-right:10px}.panel .sizes{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .sizes label{font-size:12px}}
 @media(prefers-color-scheme:dark){.filter-summary{background:#27272f;box-shadow:0 3px 0 #17171c}.summary-main{color:#f2f4f6}.summary-toggle>span,.fold-button{color:#8bbaff}.inline-pair>.field-title,.inline-pair>.price-unit,.inline-pair>.price-separator{color:#b0b8c1}}
+
+/* Keep the first view result-focused; compress the expanded controls as well. */
+.search-header{padding:5px 0 7px}
+.panel-heading{margin-bottom:4px}
+.panel-heading h2{font-size:16px;line-height:1.3}
+.panel .size-group{margin-top:4px}
+.panel .size-group .sizes label{min-height:36px;line-height:1.2}
+.panel .chips button,.results .chips button{min-height:36px;line-height:1.25}
+.panel input:not([type=checkbox]),.panel select{height:38px;min-height:38px;line-height:1.2;padding:6px 7px}
+.panel .apply-row .primary button{height:44px;min-height:44px;max-height:44px;padding:0 12px;font-size:15px;line-height:1.2}
+.panel{padding-bottom:8px}
+.filter-summary{padding:4px 10px 7px}
+.summary-toggle{min-height:36px;line-height:1.2}
+.filter-summary .summary-main{font-size:13px;line-height:1.35}
+.filter-summary .summary-extra{font-size:12px;line-height:1.35}
+.results{padding-top:8px}
+.results h2{font-size:16px;line-height:1.3;margin-bottom:6px}
+.results .result{padding:6px 0}
+.results .result-head h3{font-size:15px;line-height:1.3;margin:0 0 2px}
+.results .result-head p{font-size:12px;line-height:1.3}
+.results .result-head strong{font-size:19px;line-height:1.3}
+.results dl{padding:4px;margin:4px 0 0}
+.results dl dt,.results dl small{font-size:11px;line-height:1.25}
+.results dd{font-size:15px;line-height:1.25;margin:2px 0}
