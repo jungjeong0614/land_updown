@@ -1,0 +1,9 @@
+# MOLIT API development staging
+- Endpoint: general apartment trade API (15126469), XML.
+- Set repository Actions secret MOLIT_API_KEY. No key in source, browser, or artifacts.
+- On dev push to collector files, run unit tests and a previous-month Jongno smoke test. The workflow is read-only; it does not modify any existing data or deploy.
+- Optional manually dispatched full Seoul 3-month snapshot (workflow dispatch requires workflow registration on default branch; do not merge without approval).
+- Snapshots are separated by district and contract month, exclude cancelled records, retain direct/broker flag, and group by integer area. Identical projected rows are retained to avoid deleting genuine transactions; replace entire verified month partitions rather than append.
+- Next: verify actual API schema, quota, complete capital region code mapping (including Incheon 2026 reorganization), historical reconciliation of legacy Seoul and v2 data, staged manifest and consumer integration. Do not activate schedule, overwrite live data, or expose API until validation and explicit production approval.
+- GitHub scheduled workflows only execute on the default branch; production schedule requires separately approved change.
+- GA4 unchanged: this is a backend collection job, not a user event. Admin ingestion health and Toss remote dataset access remain follow-up.
