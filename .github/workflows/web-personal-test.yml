@@ -1,0 +1,32 @@
+name: Web personal features validation
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'personal-web.js'
+      - 'personal-web.css'
+      - 'index.html'
+      - 'data-loader.js'
+      - 'toss-app/src/personal-data.js'
+      - 'scripts/export-public.cjs'
+      - 'scripts/test-web-personal.cjs'
+      - 'admin-analytics.js'
+      - 'api/admin/analytics.js'
+      - '.github/workflows/web-personal-test.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --input-type=module --check < personal-web.js
+      - run: node --check admin-analytics.js && node --check api/admin/analytics.js
+      - run: node --test scripts/test-live-loader.cjs
+      - run: node --test toss-app/scripts/search.test.mjs
+      - run: node scripts/generate-market.cjs && node scripts/export-public.cjs
+      - run: node --test scripts/test-web-personal.cjs

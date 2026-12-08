@@ -1,0 +1,19 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),test=require('node:test'),vm=require('node:vm');
+test('exported UI, shared logic and navigation',()=>{
+ const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/personal-web.js','utf8');
+ const nav=html.match(/<nav class="portal-nav"[^>]*>(.*?)<\/nav>/s)[1];
+ assert.ok(nav.indexOf('내 아파트')<nav.indexOf('관심 아파트'));
+ assert.ok(html.includes('id="personal-web"')&&html.includes('data-favorite-index'));
+ assert.ok(html.includes('landWebBridge')&&html.includes('land-results-rendered'));
+ assert.equal(fs.readFileSync('public/personal-data.js','utf8'),fs.readFileSync('toss-app/src/personal-data.js','utf8'));
+ assert.ok(js.includes("import {apartmentKey")&&js.includes("peerDefaults")&&js.includes("comparePeers"));
+ for(const [,code] of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(code.trim())new vm.Script(code);}
+});
+test('consent-gated events and admin reports, no personal event parameters',()=>{
+ const js=fs.readFileSync('public/personal-web.js','utf8'),html=fs.readFileSync('public/index.html','utf8'),api=fs.readFileSync('api/admin/analytics.js','utf8'),admin=fs.readFileSync('public/admin-analytics.js','utf8');
+ assert.ok(js.includes('const track=n=>window.landEvent?.(n)'));
+ assert.ok(html.includes('if(enabled&&window.gtag)'));
+ for(const e of ['favorite_view','favorite_add','favorite_remove','my_home_view','my_home_add','my_home_edit','my_home_remove','peer_comparison_view','peer_filter_change','peer_more_view']){assert.ok(js.includes(e)&&api.includes(e)&&admin.includes(e),e);}
+ assert.ok(fs.readFileSync('public/admin.html','utf8').includes('id="a-personal"'));
+ assert.ok(!fs.existsSync('public/api'));
+});
