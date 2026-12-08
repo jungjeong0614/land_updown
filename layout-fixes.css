@@ -1,0 +1,68 @@
+/* Layout hardening: existing colors, typography and functionality retained. */
+*,*::before,*::after{box-sizing:border-box}
+main,header,section,article,footer,.bottom-content,.panel,.report-section,.market-summary{min-width:0}
+header h1,header p,footer,p,li,.report-section a{overflow-wrap:anywhere}
+button,input,select,textarea{max-width:100%}
+.portal-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:8px}
+.portal-nav a{display:flex;justify-content:center;align-items:center;min-width:0;min-height:42px;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:keep-all;padding:9px 4px}
+.market-cards{align-items:stretch;min-width:0}
+.market-card{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.market-card small{overflow-wrap:anywhere;line-height:1.4}
+.market-card strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.35}
+.report-table,.wrap,.a-table-wrap,#data-inventory{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+.bar-row{grid-template-columns:65px minmax(0,1fr) 65px}
+.bar-track{min-width:0}
+#analytics-choice{max-height:calc(100dvh - 24px);overflow-y:auto}
+#analytics-choice p{overflow-wrap:anywhere}
+@media(max-width:650px){.portal-nav{gap:4px}.portal-nav a{font-size:12px;padding:8px 2px;min-height:38px}.market-cards{gap:6px}.market-card{padding:8px}.bar-row{grid-template-columns:55px minmax(0,1fr) 48px;gap:5px}}
+@media(max-width:360px){.portal-nav a{font-size:11px}.market-card strong{font-size:14px}.market-card small{font-size:10px}.market-cards{gap:4px}}
+/* Search: keep the horizontal result table inside its scroll container. */
+#search .controls>*{min-width:0}
+#search .controls label{min-width:0}
+#search .controls input:not([type=range]):not([type=checkbox]),#search .controls select{min-width:0;width:100%}
+#search .contract-pair select,#search #q,#search .region-field summary{height:40px;min-height:40px}
+#search .region-field summary::after{flex:none}
+#search .region-options{max-width:min(100vw - 48px,100vw - 32px)}
+#search .region-options label{overflow-wrap:anywhere}
+#search .price-display strong{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#search .price-display .check{min-width:0}
+#search .toolbar>button{min-height:38px}
+#search #status{flex:1 1 180px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#search .view-tabs button{min-height:35px;min-width:0}
+#search .wrap{width:100%;max-width:100%}
+#search .wrap table{min-width:100%;width:max-content}
+#search .wrap td:nth-child(5){max-width:280px;white-space:normal;overflow-wrap:anywhere}
+#search .complex-toggle{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#search .complex-toggle .toggle-arrow{flex:none}
+#search .navbtn,#search .web-star{flex:none}
+.affiliate-slot{max-width:100%;overflow:auto}
+#feedback-dialog form,#feedback-dialog label{min-width:0}
+#feedback-dialog form>div:first-child{gap:8px}
+#feedback-dialog form>div:first-child>b{min-width:0;overflow-wrap:anywhere}
+#feedback-dialog #feedback-close{flex:none}
+@media(max-width:650px){
+ #search .toolbar{gap:6px}
+ #search .toolbar #apply,#search .toolbar #reset,#search .toolbar #csv{flex:1 1 0;min-width:0;font-size:12px;padding:8px 4px;white-space:normal}
+ #search #status{flex-basis:100%}
+ #search .price-display{row-gap:4px}
+ #search .price-display .check{margin-left:auto}
+ #search .region-options{width:min(100%,calc(100vw - 48px));min-width:min(245px,calc(100vw - 48px))}
+}
+@media(max-width:360px){#search .price-display strong{font-size:15px}#search .province-tabs{gap:4px}#search .province-tabs button{font-size:11px;padding:8px 2px;white-space:normal;word-break:keep-all}#search .price-display .check{margin-left:0}}
+/* Admin: prevent intrinsic table widths from expanding the whole dashboard. */
+#dashboard,#analytics-results,#analytics-panel,#utm-panel,#data-panel,#feedback-panel{min-width:0}
+#dashboard .a-top>h1,#dashboard .a-top>h2{min-width:0;overflow-wrap:anywhere}
+#dashboard .a-top nav{min-width:0}
+#dashboard .a-top nav select,#dashboard .a-top nav button{min-width:0}
+#dashboard .a-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dashboard .a-kpi{min-width:0;overflow-wrap:anywhere}
+#dashboard .a-kpi strong{font-variant-numeric:tabular-nums}
+#dashboard .a-card>div{min-width:0;max-width:100%}
+#dashboard .admin-tabs button,#dashboard .utm-actions button{min-width:0;min-height:40px;white-space:normal;word-break:keep-all}
+#dashboard .utm-form .utm-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dashboard .utm-form .utm-fields>div{min-width:0}
+#dashboard #data-inventory-status,#dashboard #message{overflow-wrap:anywhere}
+@media(max-width:700px){#dashboard .a-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){#dashboard .utm-form .utm-fields{grid-template-columns:minmax(0,1fr)}#dashboard .admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#search .dual-price input[type=range]{max-width:none}
