@@ -8,15 +8,19 @@ test('personal identity distinguishes area and lot while grouping integer areas'
 test('personal calculations use broker trades, latest-day median and purchase cutoff',()=>{const v=tradeStats([[20251101,100000,3,1],[20251201,120000,3,1],[20251201,140000,3,1],[20251202,200000,3,0]],20251231,'2025-11-01');assert.deepEqual(v.recent,[20251201,130000]);assert.equal(v.peak[1],140000);assert.equal(v.change,30000);assert.equal(v.monthCount,2);assert.equal(v.series.length,12);assert.equal(tradeStats(tx,20251231,'2026-01-01'),null);assert.equal(purchaseAmount('9.4'),94000);assert.equal(purchaseAmount('0'),null);assert.equal(purchaseAmount(''),null);assert.equal(previousMonth(202601),202512);assert.equal(gain(130000,100000).amount,30000);});
 
 import {comparePeers,peerDefaults,purchaseMonthBounds} from '../src/personal-data.js';
-test('peer comparison inclusive price limits, same month, latest-day median, and filters',()=>{
+test('peer uses search matcher, exclusive upper price, next-month peak and own actual purchase',()=>{
  const h={...fromRaw(raw[0],()=>24),purchase:94000,bought:'2025-09-15'};
- const mk=(n,a,base,end,pr='seoul',g='영등포구')=>[g,'동',n,a,'2',[[20250831,92000,3,1],[20250901,base,3,1],[20250902,base-5000,3,0],[20251001,200000,3,1],[20251101,end-1000,3,1],[20251101,end+1000,3,1]],pr];
- const rows=[raw[0],mk('하한',59,92000,160000),mk('상한',59,96000,160000),mk('초과',59,96001,180000),mk('다른평형',84,94000,180000),mk('다른지역',59,94000,180000,'gyeonggi','부천시'),mk('낮은상승률',59,94000,100000)];
+ const mk=(n,a,base,peak,end,pr='seoul',g='영등포구')=>[g,'동',n,a,'2',[[20250831,92000,3,1],[20250901,base,3,1],[20250902,base-5000,3,0],[20250930,250000,3,1],[20251001,peak,3,1],[20251101,end,3,1]],pr];
+ const rows=[raw[0],mk('하한',59,92000,170000,100000),mk('상한',59,96000,200000,180000),mk('초과',59,96001,200000,180000),mk('다른평형',84,94000,180000,100000),mk('다른지역',59,94000,180000,100000,'gyeonggi','부천시'),mk('낮은상승률',59,94000,100000,95000)];
  const ap=a=>a===59?24:32;
- const x=comparePeers(rows,h,[20251101,120000],peerDefaults,ap,20251201);
- assert.equal(x.total,4);assert.equal(x.rank,3);assert.deepEqual(x.higher.map(a=>a.n),['하한','상한']);assert.equal(x.higher[0].recent[1],160000);
- assert.equal(comparePeers(rows,h,[20251101,120000],{region:'all',area:'all',range:2000},ap,20251201).total,6);
- assert.equal(comparePeers(rows,h,[20250930,120000],peerDefaults,ap,20251201),null);
+ const x=comparePeers(rows,h,peerDefaults,ap,mock.matchTrades);
+ assert.equal(x.total,3);assert.equal(x.rank,2);assert.deepEqual(x.higher.map(a=>a.n),['하한']);assert.equal(x.higher[0].peak[1],170000);assert.equal(x.ownPeak[1],120000);
+ assert.equal(x.ownRate,(120000/94000-1)*100);
+ const search=rankRows(rows.filter(r=>r[6]==='seoul'),mock,ap,{year:2025,month:9,lo:'9.2',hi:'9.6',q:'',direct:false,sizes:['21']});
+ const expected=search.filter(r=>r.n!==h.n&&r.rise>x.ownRate);
+ assert.deepEqual(x.higher.map(r=>[r.n,r.rate,r.base,r.peak]),expected.map(r=>[r.n,r.rise,r.base,r.peak]));
+ assert.equal(comparePeers(rows,h,{region:'all',area:'all',range:2000},ap,mock.matchTrades).total,5);
+ assert.equal(comparePeers(rows.slice(1),h,peerDefaults,ap,mock.matchTrades),null);
  assert.equal(purchaseMonthBounds('2025-02-30'),null);assert.equal(purchaseMonthBounds('2025-12-01').end,20260101);
 });
 
