@@ -25,5 +25,6 @@ jobs:
           persist-credentials: false
       - run: node scripts/generate-market.cjs && node scripts/export-public.cjs
       - run: npm install --prefix "$RUNNER_TEMP/ui-test" --no-save --package-lock=false playwright@1.56.1
-      - run: "$RUNNER_TEMP/ui-test/node_modules/.bin/playwright" install --with-deps chromium
+      - run: |
+          "$RUNNER_TEMP/ui-test/node_modules/.bin/playwright" install --with-deps chromium
       - run: NODE_PATH="$RUNNER_TEMP/ui-test/node_modules" node scripts/test-responsive-browser.cjs
