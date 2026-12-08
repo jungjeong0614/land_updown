@@ -21,10 +21,10 @@ function validateLive(m){
 }
 async function refreshLive(force=false){
  if(livePending)return livePending;
- if(!force&&Date.now()-liveChecked<300000)return live;
+ if(!force&&Date.now()-liveChecked<(liveState==='published'?300000:15000))return live;
  liveChecked=Date.now();
- livePending=(async()=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
-  try{const r=await fetch(liveURL('data/live/manifest.json'),{cache:'no-store',signal:controller.signal,credentials:'omit'});if(!r.ok)throw Error('No manifest');const next=validateLive(await r.json());
+ livePending=(async()=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11000);
+  try{const r=await fetch(liveURL('data/live/manifest.json'),{cache:'no-store',signal:controller.signal,credentials:'same-origin'});if(!r.ok)throw Error('No manifest');const next=validateLive(await r.json());
    if(live&&Date.parse(next.collected_at)<Date.parse(live.collected_at))throw Error('Older manifest');
    if(live){const keys=new Set(next.partitions.map(f=>partitionKey(f.province,f.city,f.month)));if(live.partitions.some(f=>!keys.has(partitionKey(f.province,f.city,f.month))))throw Error('Incomplete new manifest');}
    live=next;liveState='published';
@@ -36,6 +36,16 @@ async function refreshLive(force=false){
 }
 function liveInfo(){return {state:liveState,manifest:live};}
 function latestDate(fallback){const n=live?.latest_contract;if(!n)return fallback;const old=Number(String(fallback).replace(/\./g,''));return String(Math.max(n,Number.isFinite(old)?old:0)).replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3');}
+
+function dataDateLabel(fallback,now=new Date()){
+ const d=latestDate(fallback);
+ if(!live)return d+' (기존 자료)';
+ const kst=new Date(now.getTime()+9*3600000);
+ const ymd=x=>x.toISOString().slice(0,10).replace(/-/g,'.');
+ const today=ymd(kst),yesterday=ymd(new Date(kst.getTime()-86400000));
+ const relative=d===today?' (당일 기준)':d===yesterday?' (전일 기준)':'';
+ return d+relative+(liveState==='cached'?' · 이전 확인 자료':'');
+}
 
 const baseCities=p=>p==='seoul'?["강남구","강동구","강북구","강서구","관악구","광진구","구로구","금천구","노원구","도봉구","동대문구","동작구","마포구","서대문구","서초구","성동구","성북구","송파구","양천구","영등포구","용산구","은평구","종로구","중구","중랑구"]:[...new Set(Object.values(manifest[p]).flatMap(x=>Object.keys(x)))].sort((a,b)=>a.localeCompare(b,'ko'));
 const cities=p=>[...new Set([...baseCities(p),...(live?.partitions.filter(f=>f.province===p).map(f=>f.city)||[])])].sort((a,b)=>a.localeCompare(b,'ko'));
@@ -50,7 +60,7 @@ for(const f of overlays){paths.push({...f,p:pr,type:'live'});replaced.add(partit
 }return {paths,replaced,selected:new Set(selected),key:JSON.stringify([paths.map(x=>[x.path,x.city||'',x.sha256||'']),[...selected].sort()])}}
 const cache=new Map();let cacheChars=0;const maxChars=12*1024*1024;
 function getText(path){if(cache.has(path)){const hit=cache.get(path);cache.delete(path);cache.set(path,hit);return hit.promise}const entry={chars:0,promise:null};entry.promise=fetch('/'+path,{cache:'default'}).then(async r=>{if(!r.ok)throw Error('데이터 요청 실패: '+r.status);const s=await r.text();entry.chars=s.length;cacheChars+=s.length;while(cacheChars>maxChars&&cache.size>1){const k=cache.keys().next().value,v=cache.get(k);if(!v.chars)break;cache.delete(k);cacheChars-=v.chars}return s}).catch(e=>{if(cache.get(path)===entry)cache.delete(path);throw e});cache.set(path,entry);return entry.promise}
-async function decode(file){if(file.type==='live'){const r=await fetch(liveURL(file.path),{credentials:'omit',cache:'default'});if(!r.ok)throw Error('최신 자료 요청 실패: '+r.status);const text=await r.text();if(typeof crypto!=='undefined'&&crypto.subtle){const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==file.sha256)throw Error('최신 자료 검증 실패');}const rows=JSON.parse(text);if(!Array.isArray(rows)||rows.some(r=>!Array.isArray(r)||r.length!==6||typeof r[0]!=='string'||r[0].split(' ')[0]!==file.city||!Array.isArray(r[5])||r[5].some(t=>!Array.isArray(t)||Math.floor(t[0]/100)!==file.month||!Number.isFinite(t[1])||t[1]<=0||![0,1].includes(t[3])))||rows.reduce((n,r)=>n+r[5].length,0)!==file.trades)throw Error('최신 자료 건수 또는 지역 불일치');return rows;}
+async function decode(file){if(file.type==='live'){const r=await fetch(liveURL(file.path),{credentials:'same-origin',cache:'default'});if(!r.ok)throw Error('최신 자료 요청 실패: '+r.status);const text=await r.text();if(typeof crypto!=='undefined'&&crypto.subtle){const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==file.sha256)throw Error('최신 자료 검증 실패');}const rows=JSON.parse(text);if(!Array.isArray(rows)||rows.some(r=>!Array.isArray(r)||r.length!==6||typeof r[0]!=='string'||r[0].split(' ')[0]!==file.city||!Array.isArray(r[5])||r[5].some(t=>!Array.isArray(t)||Math.floor(t[0]/100)!==file.month||!Number.isFinite(t[1])||t[1]<=0||![0,1].includes(t[3])))||rows.reduce((n,r)=>n+r[5].length,0)!==file.trades)throw Error('최신 자료 건수 또는 지역 불일치');return rows;}
 const text=await getText(file.path);if(file.type==='json')return JSON.parse(text);if(file.type==='legacy'){const start=text.indexOf('['),end=text.lastIndexOf(']');if(start<0||end<start)throw Error('기존 데이터 형식 오류');return JSON.parse(text.slice(start,end+1))}
 if(file.bytes&&text.trim().length!==file.bytes)throw Error('데이터 길이 불일치');if(typeof DecompressionStream==='undefined')throw Error('이 브라우저는 압축 데이터 조회를 지원하지 않습니다. 최신 브라우저를 이용해주세요.');const bytes=Uint8Array.from(atob(text.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const rows=JSON.parse(await new Response(stream).text());if(file.trades&&rows.reduce((n,r)=>n+r[5].length,0)!==file.trades)throw Error('거래 건수 불일치');return rows}
 async function load(spec,progress=()=>{},active=()=>true){const map=new Map();let cursor=0,done=0;
@@ -61,5 +71,5 @@ const futureCache=new WeakMap();
 function lowerBound(tx,date){let l=0,r=tx.length;while(l<r){const m=(l+r)>>>1;if(tx[m][0]<date)l=m+1;else r=m}return l}
 function matchTrades(tx,start,end,lo,hi,broker){const a=lowerBound(tx,start),b=lowerBound(tx,end);if(a===b||b===tx.length)return null;let base=null;for(let i=a;i<b;i++){const t=tx[i];if(broker&&!t[3]||t[1]<lo||t[1]>=hi)continue;if(!base||t[1]<base[1])base=t}if(!base)return null;let hit=futureCache.get(tx);if(!hit||hit.end!==end||hit.broker!==broker){let peak=null,recent=null;for(let i=b;i<tx.length;i++){const t=tx[i];if(broker&&!t[3])continue;recent=t;if(!peak||t[1]>peak[1])peak=t}hit={end,broker,peak,recent};futureCache.set(tx,hit)}return hit.peak?[base,hit.peak,hit.recent]:null}
 function inventory(){return Object.keys(labels).map(p=>({province:p,label:labels[p],years:years[p].map(y=>{const entries=Object.values(manifest[p]?.[y]||{});return {year:y,trades:p==='seoul'?null:entries.reduce((n,x)=>n+x.trades,0),files:p==='seoul'?null:entries.length}})}))}
-return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate};
+return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate,dataDateLabel};
 })();
