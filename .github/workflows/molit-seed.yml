@@ -1,0 +1,31 @@
+name: Seed verified MOLIT public data
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/publish_molit.py'
+      - 'scripts/publish_molit.sh'
+      - '.github/workflows/molit-seed.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: molit-publish
+  cancel-in-progress: false
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: molit-validation
+          run-id: 47993404417
+          github-token: ${{ github.token }}
+          path: staging
+      - name: Validate and publish first snapshot
+        run: bash scripts/publish_molit.sh
