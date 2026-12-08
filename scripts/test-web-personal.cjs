@@ -23,3 +23,5 @@ test('comparison link uses existing Naver resolver and no private event payload'
 test('comparison button is icon only and date is verified actual contract date',()=>{const js=fs.readFileSync('public/personal-web.js','utf8');assert.ok(js.includes("button('↗',"));assert.ok(js.includes("ld.dataDateLabel('2026.12.02')"));assert.ok(!js.includes("button('네이버부동산 ↗',"));});
 
 test('comparison shows progress and does not confuse data load failure with zero candidates',()=>{const js=fs.readFileSync('public/personal-web.js','utf8');assert.ok(js.includes("비교 데이터 조회 중 · "));assert.ok(js.includes("비교 대상이 없다는 뜻은 아니에요"));assert.ok(js.includes("if(nextVersion!==snapshotVersion){clearCaches();snapshotVersion=nextVersion;}"));});
+
+test('peer UI shares search trade matcher and describes peak basis',()=>{const js=fs.readFileSync('public/personal-web.js','utf8');assert.ok(js.includes('comparePeers(raw,a,opts,approx,ld.matchTrades)'));assert.ok(js.includes("metric('이후 최고가',fmt(p.peak[1]),date(p.peak[0]))"));assert.ok(js.includes('하한 이상, 상한 미만'));});

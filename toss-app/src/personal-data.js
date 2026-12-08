@@ -30,30 +30,31 @@ export function purchaseMonthBounds(bought){
  if(y<1900||m<1||m>12||day<1||day>new Date(Date.UTC(y,m,0)).getUTCDate())return null;
  return {year:y,month:m,start:y*10000+m*100+1,end:m===12?(y+1)*10000+101:y*10000+(m+1)*100+1};
 }
-export function comparePeers(raw,home,ownRecent,opts,approx,asOf=0){
+// Both search and peer comparison use the same LandData.matchTrades implementation.
+export function comparePeers(raw,home,opts,approx,matchTrades){
  const bounds=purchaseMonthBounds(home.bought);
- if(!bounds||!ownRecent||ownRecent[0]<bounds.end||(asOf&&ownRecent[0]>asOf)||!Number.isFinite(home.purchase)||home.purchase<=0)return null;
- const lo=Math.max(0,home.purchase-opts.range),hi=home.purchase+opts.range,ownRate=gain(ownRecent[1],home.purchase).rate;
- const rows=[],seen=new Set();
+ if(!bounds||!Number.isFinite(home.purchase)||home.purchase<=0||typeof matchTrades!=='function')return null;
+ const lo=Math.max(0,home.purchase-opts.range),hi=home.purchase+opts.range;
+ // The owner's actual purchase price is retained; only use broker trades in
+ // the month following the purchase month or later, exactly like search.
+ const own=raw.find(row=>apartmentKey(fromRaw(row,approx))===apartmentKey(home));
+ let ownPeak=null;
+ for(const t of own?.[5]||[]){if(t[0]>=bounds.end&&t[3]&&(!ownPeak||t[1]>ownPeak[1]))ownPeak=t;}
+ if(!ownPeak)return null;
+ const ownRate=gain(ownPeak[1],home.purchase).rate,rows=[],seen=new Set();
  for(const row of raw){
   const a=fromRaw(row,approx);
   if(complexKey(a)===complexKey(home))continue;
   if(opts.region!=='all'&&a.pr!==home.pr)continue;
   if(opts.region==='district'&&a.g.split(' ')[0]!==home.g.split(' ')[0])continue;
-  if((opts.area==='band'&&band(a.p)!==band(home.p))||(opts.area==='exact'&&a.a!==home.a))continue;
+  if((opts.area==='band'&&band(a.p)!==band(approx(home.a)))||(opts.area==='exact'&&a.a!==home.a))continue;
   const key=apartmentKey(a);if(seen.has(key))continue;seen.add(key);
-  let base=null,lastDay=0,lastPrices=[];
-  for(const t of row[5]){
-   const day=Number(t[0]),price=Number(t[1]);
-   if(!t[3]||!Number.isFinite(price)||price<=0||day<bounds.start||(asOf&&day>asOf))continue;
-   if(day<bounds.end){if(price>=lo&&price<=hi&&(!base||price<base[1]||price===base[1]&&day<base[0]))base=[day,price];}
-   else if(day>lastDay){lastDay=day;lastPrices=[price];}else if(day===lastDay)lastPrices.push(price);
-  }
-  if(!base||!lastPrices.length)continue;
-  const recent=[lastDay,median(lastPrices)],rate=gain(recent[1],base[1]).rate;
-  rows.push({...a,base,recent,rate,diff:rate-ownRate});
+  const matched=matchTrades(row[5],bounds.start,bounds.end,lo,hi,true);
+  if(!matched)continue;
+  const [base,peak,recent]=matched,rate=gain(peak[1],base[1]).rate;
+  rows.push({...a,base,peak,recent,rate,diff:rate-ownRate});
  }
  const higher=rows.filter(a=>a.diff>1e-9).sort((a,b)=>b.rate-a.rate||a.n.localeCompare(b.n,'ko')||a.a-b.a);
  const total=rows.length+1,rank=higher.length+1;
- return {higher,total,rank,percent:rank/total*100,ownRate,lo,hi};
+ return {higher,total,rank,percent:rank/total*100,ownRate,ownPeak,lo,hi};
 }
