@@ -10,7 +10,8 @@ const STORE='land_updown_personal_v1',empty={favorites:[],home:[]};
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'억';
 const signed=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 const date=n=>String(n).replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3');
-const asOf=/^\d{4}\.\d{2}\.\d{2}$/.test(latest)?Number(latest.replace(/\./g,'')):0;
+const dataDate=()=>LandData.latestDate(latest);
+const dataAsOf=()=>/^\d{4}\.\d{2}\.\d{2}$/.test(dataDate())?Number(dataDate().replace(/\./g,'')):0;
 const norm=s=>String(s).replace(/\s/g,'').toLowerCase();
 const place=x=>LandData.labels[x.pr]+' '+x.g+' '+x.d+' · '+(x.j?'지번 '+x.j+' · ':'')+'전용 '+x.a+'㎡ · 약 '+x.p+'평';
 const cap=30;
@@ -30,7 +31,7 @@ export function usePersonal(){
  const remove=(kind,x)=>save(prev=>({...prev,[kind]:prev[kind].filter(a=>apartmentKey(a)!==apartmentKey(x))}));
  return {data,ready,saving,error,toggleFavorite,saveHome,remove};
 }
-async function loadDistrict(pr,region,active){const plan=LandData.plan(pr,Math.min(...LandData.years[pr]),1,new Set([region]));return LandData.load(plan,()=>{},active);}
+async function loadDistrict(pr,region,active){await LandData.refreshLive();if(!active())return null;const plan=LandData.plan(pr,Math.min(...LandData.years[pr]),1,new Set([region]));return LandData.load(plan,()=>{},active);}
 function Picker({kind,personal,onPick,onClose}){
  const [pr,setPr]=useState('seoul'),[region,setRegion]=useState(''),[q,setQ]=useState(''),[rows,setRows]=useState([]),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[limit,setLimit]=useState(40);
  const token=useRef(0);
@@ -55,7 +56,7 @@ function Picker({kind,personal,onPick,onClose}){
 }
 function HomeForm({x,personal,onClose}){
  const [price,setPrice]=useState(x.purchase?String(x.purchase/10000):''),[bought,setBought]=useState(x.bought||'');
- const maxDate=asOf?date(asOf).replace(/\./g,'-'):new Date().toISOString().slice(0,10);
+ const maxDate=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
  const valid=purchaseAmount(price)!==null&&/^\d{4}-\d{2}-\d{2}$/.test(bought)&&bought<=maxDate;
  return <section className="personal-box"><div className="personal-heading"><h2>내 아파트 등록</h2><button className="text-action" type="button" onClick={onClose}>취소</button></div><b>{x.n}</b><p>{place(x)}</p><label>내 매수가 (억 원)<input type="number" inputMode="decimal" min=".0001" step=".0001" value={price} onChange={e=>setPrice(e.target.value)} placeholder="예: 9.4"/></label><label>매수 계약일<input type="date" max={maxDate} value={bought} onChange={e=>setBought(e.target.value)}/></label><p className="picker-status">매수 계약일은 같은 달에 비슷한 가격으로 거래된 아파트를 비교하는 데 필요해요.</p><div className="primary"><Button disabled={!valid||personal.saving} onClick={async()=>{if(await personal.saveHome(x,purchaseAmount(price),bought))onClose()}}>저장하기</Button></div></section>;
 }
@@ -73,13 +74,13 @@ export function PersonalPage({kind,personal}){
   if(!items.length){setLoading(false);return;}
   setLoading(true);
   const groups=new Map();for(const a of items){const region=LandData.cityKey(a.pr,a.g);if(!groups.has(region))groups.set(region,[]);groups.get(region).push(a);}
-  (async()=>{for(const [region,group] of groups){if(!active)return;try{const raw=await loadDistrict(group[0].pr,region,()=>active);if(!raw||!active)return;const map=new Map(raw.map(r=>[apartmentKey(fromRaw(r,approx)),r[5]]));const next={};for(const a of group){const key=apartmentKey(a);const tx=map.get(key);next[key]={value:tx?tradeStats(tx,asOf,home?a.bought:''):null};}if(active)setStats(old=>({...old,...next}));}catch(e){if(active)setStats(old=>({...old,...Object.fromEntries(group.map(a=>[apartmentKey(a),{error:true}]))}));}}if(active)setLoading(false);})();
+  (async()=>{for(const [region,group] of groups){if(!active)return;try{const raw=await loadDistrict(group[0].pr,region,()=>active);if(!raw||!active)return;const map=new Map(raw.map(r=>[apartmentKey(fromRaw(r,approx)),r[5]]));const next={};for(const a of group){const key=apartmentKey(a);const tx=map.get(key);next[key]={value:tx?tradeStats(tx,dataAsOf(),home?a.bought:''):null};}if(active)setStats(old=>({...old,...next}));}catch(e){if(active)setStats(old=>({...old,...Object.fromEntries(group.map(a=>[apartmentKey(a),{error:true}]))}));}}if(active)setLoading(false);})();
   return()=>{active=false};
  },[signature,refresh,home]);
  const title=home?'내 아파트':'관심 아파트';
  async function choose(x){if(home){setPicker(false);setEditing(x);}else if(await personal.toggleFavorite(x)){setPicker(false);}}
  return <section className="personal-page"><div className="personal-heading"><h2>{title} <small>{items.length}개</small></h2><button type="button" className="text-action" disabled={!personal.ready||personal.saving} onClick={()=>{setEditing(null);setPicker(v=>!v)}}>{picker?'닫기':'+ 아파트 추가'}</button></div>
- <p>{home?'매수가 대비 최근 실거래가 변화를 확인해 보세요.':'관심 단지의 최근 거래와 가격 변화를 모아 보세요.'}</p><p className="personal-date">실거래 자료 기준 · {latest}</p>
+ <p>{home?'매수가 대비 최근 실거래가 변화를 확인해 보세요.':'관심 단지의 최근 거래와 가격 변화를 모아 보세요.'}</p><p className="personal-date">실거래 자료 기준 · {dataDate()}</p>
  {personal.error&&<p role="status" className="personal-error">{personal.error}</p>}{!personal.ready&&!personal.error&&<p role="status">저장 정보를 불러오는 중이에요.</p>}
  {picker&&<Picker kind={kind} personal={personal} onPick={choose} onClose={()=>setPicker(false)}/>}
  {editing&&<HomeForm key={apartmentKey(editing)} x={editing} personal={personal} onClose={()=>setEditing(null)}/>}
@@ -91,5 +92,5 @@ export function PersonalPage({kind,personal}){
  {!s?<p className="picker-status">실거래 조회 중이에요.</p>:s.error?<p className="personal-error">거래 조회에 실패했어요. 다시 확인해 주세요.</p>:!v?<p className="picker-status">해당 기간의 비교 가능한 중개 거래가 없어요.</p>:<>
  {home?<><p className="personal-date">최근 실거래 기준 예상 가격 차이</p><div className={'gain '+(g.amount>=0?'positive':'negative')}><strong>{signed(g.amount)}</strong><span>{g.rate>0?'+':''}{g.rate.toFixed(1)}%</span></div><dl><div><dt>내 매수가</dt><dd>{fmt(a.purchase)}</dd></div><div><dt>최근 거래가</dt><dd>{fmt(v.recent[1])}</dd><small>{date(v.recent[0])}</small></div><div><dt>{a.bought?'매수 후 최고가':'자료 내 최고가'}</dt><dd>{fmt(v.peak[1])}</dd><small>{date(v.peak[0])}</small></div></dl></>:<><div className="watch-price"><div><p>최근 거래가</p><strong>{fmt(v.recent[1])}</strong><small>{date(v.recent[0])}</small></div><div><p>기준월 거래</p><b>{v.monthCount}건</b><small>{v.change===null?'전월 비교 불가':'전월 중위가 대비 '+signed(v.change)}</small></div></div><Trend series={v.series}/></>}
  </>}{home&&<PeerComparison home={a} stats={v} personal={personal} defaultOpen={index===0} refresh={refresh} onEdit={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}/>}</article>})}
- <p className="personal-note">직거래 제외 · 최근 거래일에 복수 거래가 있으면 중위가를 표시해요. 등록 정보는 현재 기기에 저장돼요. 앱에 포함된 자료 갱신 시 가격이 바뀌며 실제 매물가·감정가·순수익률은 아니에요.</p></section>;
+ <p className="personal-note">직거래 제외 · 최근 거래일에 복수 거래가 있으면 중위가를 표시해요. 등록 정보는 현재 기기에 저장돼요. 최신 실거래 자료 갱신 시 가격이 바뀌며 실제 매물가·감정가·순수익률은 아니에요.</p></section>;
 }

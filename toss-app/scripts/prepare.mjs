@@ -8,7 +8,7 @@ const loader=fs.readFileSync(path.join(root,'data-loader.js'),'utf8');
 if(!loader.includes("fetch('/'+path,")||!loader.includes('const LandData=')||!loader.includes("if(typeof DecompressionStream==='undefined')"))throw Error('Review upstream loader changes before building');
 const adapted=loader.replace("fetch('/'+path,","fetch(new URL(path,document.baseURI),").replace("if(typeof DecompressionStream==='undefined')throw Error('이 브라우저는 압축 데이터 조회를 지원하지 않습니다. 최신 브라우저를 이용해주세요.');","").replace("const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const rows=JSON.parse(await new Response(stream).text());","const rows=JSON.parse(ungzip(bytes,{to:'string'}));");
 if(!adapted.includes('ungzip(bytes'))throw Error('Unable to adapt compression');
-fs.writeFileSync(path.join(generated,'land-data.js'),"import { ungzip } from 'pako';\n"+adapted+"\nexport { LandData };\n");
+fs.writeFileSync(path.join(generated,'land-data.js'),"import { ungzip } from 'pako';\n"+adapted+"\nLandData.setLiveOrigin('https://land-updown.vercel.app');\nexport { LandData };\n");
 const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const approx=original.match(/const approx=[^\n]+/)?.[0];
 if(!approx)throw Error('Area calculation missing');

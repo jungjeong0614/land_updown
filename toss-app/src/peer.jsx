@@ -3,7 +3,7 @@ import {LandData} from './generated/land-data.js';
 import {approx} from './generated/area.js';
 import latest from './generated/date.js';
 import {apartmentKey,comparePeers,peerDefaults,purchaseMonthBounds} from './personal-data.js';
-const asOf=/^\d{4}\.\d{2}\.\d{2}$/.test(latest)?Number(latest.replace(/\./g,'')):0;
+const dataAsOf=()=>{const d=LandData.latestDate(latest);return /^\d{4}\.\d{2}\.\d{2}$/.test(d)?Number(d.replace(/\./g,'')):0;};
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'억';
 const date=n=>String(n).replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3');
 const rate=n=>(n>0?'+':'')+n.toFixed(1)+'%';
@@ -27,7 +27,7 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
    const plan=LandData.plan(province,bounds.year,bounds.month,selected);
    const raw=await LandData.load(plan,(n,total)=>{if(active)setProgress(n+'/'+total)},()=>active);
    if(!active||!raw)return;
-   const computed=comparePeers(raw,home,recent,opts,approx,asOf);
+   const computed=comparePeers(raw,home,recent,opts,approx,dataAsOf());
    if(active)setResult(computed);
   }catch(e){if(active)setError('비교 데이터를 불러오지 못했어요. 다시 시도해 주세요.');}
   finally{if(active)setBusy(false);}})();

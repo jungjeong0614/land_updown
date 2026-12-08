@@ -6,6 +6,8 @@ on:
       - 'scripts/collect_molit.py'
       - 'scripts/test_collect_molit.py'
       - 'scripts/build_molit_overlay.py'
+      - 'scripts/test-live-loader.cjs'
+      - 'data-loader.js'
       - '.github/workflows/molit-staging.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +26,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts -p test_collect_molit.py
+      - name: Test common dataset loader
+        run: node --test scripts/test-live-loader.cjs
       - name: API credential and schema smoke test
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
