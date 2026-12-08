@@ -13,7 +13,9 @@ test('consent-gated events and admin reports, no personal event parameters',()=>
  const js=fs.readFileSync('public/personal-web.js','utf8'),html=fs.readFileSync('public/index.html','utf8'),api=fs.readFileSync('api/admin/analytics.js','utf8'),admin=fs.readFileSync('public/admin-analytics.js','utf8');
  assert.ok(js.includes('const track=n=>window.landEvent?.(n)'));
  assert.ok(html.includes('if(enabled&&window.gtag)'));
- for(const e of ['favorite_view','favorite_add','favorite_remove','my_home_view','my_home_add','my_home_edit','my_home_remove','peer_comparison_view','peer_filter_change','peer_more_view']){assert.ok(js.includes(e)&&api.includes(e)&&admin.includes(e),e);}
+ for(const e of ['favorite_view','favorite_add','favorite_remove','my_home_view','my_home_add','my_home_edit','my_home_remove','peer_comparison_view','peer_filter_change','peer_more_view','peer_naver_click']){assert.ok(js.includes(e)&&api.includes(e)&&admin.includes(e),e);}
  assert.ok(fs.readFileSync('public/admin.html','utf8').includes('id="a-personal"'));
  assert.ok(!fs.existsSync('public/api'));
 });
+
+test('comparison link uses existing Naver resolver and no private event payload',()=>{const js=fs.readFileSync('public/personal-web.js','utf8'),html=fs.readFileSync('public/index.html','utf8');assert.ok(html.includes('getResult:i=>results[i],approx,naverLink'));assert.ok(js.includes('bridge.naverLink({province:p.pr,gu:p.g,dong:p.d,name:p.n,area:p.a,j:p.j})'));assert.ok(js.includes("track('peer_naver_click');window.open(href,'_blank','noopener,noreferrer')"));});
