@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'public');
-const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html','personal-web.js','personal-web.css'];
+const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html','personal-web.js','personal-web.css','layout-fixes.css'];
 for(const name of required)if(!fs.statSync(path.join(root,name)).isFile())throw Error('Missing public file '+name);
 if(fs.existsSync(out))throw Error('Unexpected pre-existing public output; refusing overwrite');
 fs.mkdirSync(out);
