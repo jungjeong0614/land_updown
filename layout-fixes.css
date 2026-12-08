@@ -64,3 +64,5 @@ button,input,select,textarea{max-width:100%}
 #dashboard #data-inventory-status,#dashboard #message{overflow-wrap:anywhere}
 @media(max-width:700px){#dashboard .a-pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:500px){#dashboard .utm-form .utm-fields{grid-template-columns:minmax(0,1fr)}#dashboard .admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#search .dual-price input[type=range]{max-width:none}

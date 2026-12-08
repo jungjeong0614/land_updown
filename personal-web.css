@@ -34,3 +34,5 @@
 @media(max-width:850px){.personal-web .pw-controls,.personal-web .pw-controls:has(label:nth-child(2):last-of-type){grid-template-columns:repeat(2,minmax(0,1fr))}.personal-web .pw-controls .pw-button{width:100%}}
 @media(max-width:650px){.personal-web .pw-metric{min-height:68px;padding:6px 3px}.personal-web .pw-controls input,.personal-web .pw-controls select{font-size:13px;padding:6px}.personal-web .pw-peer-row .pw-heading>strong{font-size:14px}.personal-web .pw-heading>h2{font-size:18px}.personal-web .pw-box h3{font-size:16px}}
 @media(max-width:360px){.personal-web .pw-metrics{gap:4px}.personal-web .pw-metric strong{font-size:12px}.personal-web .pw-metric .pw-muted{font-size:10px}.personal-web .pw-controls{gap:6px}.personal-web .pw-controls .pw-button{padding:6px 3px}.personal-web .pw-peer-row .pw-heading{gap:3px}}
+
+@media(max-width:850px){.personal-web .pw-controls:has(label:nth-child(2):last-of-type) .pw-button{grid-column:1/-1}}
