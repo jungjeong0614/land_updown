@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'public');
-const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html'];
+const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html','personal-web.js','personal-web.css'];
 for(const name of required)if(!fs.statSync(path.join(root,name)).isFile())throw Error('Missing public file '+name);
 if(fs.existsSync(out))throw Error('Unexpected pre-existing public output; refusing overwrite');
 fs.mkdirSync(out);
@@ -10,6 +10,7 @@ for(const name of fs.readdirSync(root)){
   const src=path.join(root,name);
   if(fs.lstatSync(src).isFile())fs.copyFileSync(src,path.join(out,name));
 }
+fs.copyFileSync(path.join(root,'toss-app','src','personal-data.js'),path.join(out,'personal-data.js'));
 fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');
