@@ -1,0 +1,53 @@
+import React,{useState,useEffect,useRef} from 'react';
+import {createRoot} from 'react-dom/client';
+import {TDSMobileAITProvider} from '@toss/tds-mobile-ait';
+import {Button} from '@toss/tds-mobile';
+import {LandData} from './generated/land-data.js';
+import {approx} from './generated/area.js';
+import report from './generated/report.js';
+import latest from './generated/date.js';
+import {rankRows,byComplex} from './search.js';
+import './style.css';
+const initial={province:'seoul',region:'',year:2025,month:9,lo:'9',hi:'10',q:'',direct:false,sizes:['20','21','27','35']};
+const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:2})+'억';
+const dates=n=>String(n).replace(/(\d{4})(\d{2})(\d{2})/,'$1.$2.$3');
+function App(){
+ const [f,setF]=useState(initial),[tab,setTab]=useState('search'),[rows,setRows]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[count,setCount]=useState(30),[view,setView]=useState('area'),[dirty,setDirty]=useState(false);
+ const token=useRef(0),cached=useRef(null);
+ const update=(key,value)=>{token.current++;setBusy(false);setDirty(true);setMessage('조건을 변경했어요. 조건 적용을 눌러 주세요.');setF(x=>({...x,[key]:value,...(key==='province'?{region:''}:{})}));};
+ async function run(filter=f){
+   const id=++token.current;setBusy(true);setDirty(false);setRows([]);setCount(30);setMessage('데이터를 불러오는 중이에요.');
+   try{
+    const lo=Number(filter.lo),hi=filter.hi===''?Infinity:Number(filter.hi);
+    if(filter.lo===''||!Number.isFinite(lo)||lo<0||Number.isNaN(hi)||hi<=lo)throw Error('가격 범위를 확인해 주세요.');
+    if(!filter.sizes.length)throw Error('평형을 하나 이상 선택해 주세요.');
+    const plan=LandData.plan(filter.province,filter.year,filter.month,new Set(filter.region?[filter.region]:[]));
+    let raw=cached.current?.key===plan.key?cached.current.raw:null;
+    if(!raw){raw=await LandData.load(plan,(n,total)=>{if(id===token.current)setMessage('데이터 로딩 '+n+' / '+total)},()=>id===token.current);if(!raw||id!==token.current)return;cached.current={key:plan.key,raw};}
+    if(id!==token.current)return;
+    setMessage('가격을 계산하는 중이에요.');await new Promise(r=>setTimeout(r,0));
+    if(id!==token.current)return;
+    const results=rankRows(raw,LandData,approx,filter);
+    setRows(results);setMessage(results.length?'':'조건에 맞는 비교 거래가 없어요.');
+   }catch(e){if(id===token.current)setMessage(e.message||'데이터를 읽지 못했어요. 다시 시도해 주세요.');}
+   finally{if(id===token.current)setBusy(false);}
+ }
+ useEffect(()=>{run(initial);return()=>{token.current++}},[]);
+ const displayed=view==='complex'?byComplex(rows):rows;
+ return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['market','시장 동향'],['guide','이용 안내']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+ {tab==='search'?<><header><h1>내가 고민했던 아파트,<br/>얼마나 올랐을까요?</h1><p>수도권 실거래가 기반 · {latest}</p></header>
+ <section className="panel"><h2>가격 조건 설정</h2><div className="chips">{[['seoul','서울'],['gyeonggi','경기'],['incheon','인천'],['all','전체']].map(([id,label])=><button key={id} aria-pressed={f.province===id} onClick={()=>update('province',id)}>{label}</button>)}</div>
+ <label>시·군·구<select value={f.region} onChange={e=>update('region',e.target.value)}><option value="">전체 시·군·구</option>{LandData.districtsFor(f.province).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
+ <label>단지 검색<input value={f.q} onChange={e=>update('q',e.target.value)} placeholder="법정동 또는 아파트명"/></label>
+ <fieldset><legend>평형</legend><div className="sizes">{[['20','20평 이하'],['21','21~26평'],['27','27~34평'],['35','35평 이상']].map(([id,label])=><label key={id}><input type="checkbox" checked={f.sizes.includes(id)} onChange={e=>update('sizes',e.target.checked?[...f.sizes,id]:f.sizes.filter(x=>x!==id))}/>{label}</label>)}</div></fieldset>
+ <div className="pair"><label>계약 연도<select value={f.year} onChange={e=>update('year',+e.target.value)}>{LandData.years[f.province].map(y=><option key={y}>{y}</option>)}</select></label><label>계약월<select value={f.month} onChange={e=>update('month',+e.target.value)}>{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{i+1}월</option>)}</select></label></div>
+ <div className="pair"><label>최저가 (억 원)<input type="number" inputMode="decimal" min="0" step=".1" value={f.lo} onChange={e=>update('lo',e.target.value)}/></label><label>최고가 미만 (억 원)<input type="number" inputMode="decimal" min="0" step=".1" value={f.hi} placeholder="제한 없음" onChange={e=>update('hi',e.target.value)}/></label></div>
+ <label className="check"><input type="checkbox" checked={f.direct} onChange={e=>update('direct',e.target.checked)}/>직거래 포함</label>
+ <div className="primary"><Button onClick={()=>run()} disabled={busy}>{busy?'조회 중':'조건 적용'}</Button></div>
+ </section>
+ <section className="results" aria-busy={busy}><h2>상승률 순위 <small>{dirty?'이전 조건':displayed.length.toLocaleString('ko-KR')+'건'}</small></h2><div className="chips"><button aria-pressed={view==='area'} onClick={()=>{setView('area');setCount(30)}}>전체 보기</button><button aria-pressed={view==='complex'} onClick={()=>{setView('complex');setCount(30)}}>단지별 보기</button></div>
+ {message&&<p role="status" className="message">{message}</p>}{displayed.slice(0,count).map((x,i)=><article className="result" key={JSON.stringify([x.pr,x.g,x.d,x.n,x.j,x.a])}><div className="result-head"><span className="rank">{i+1}</span><div><h3>{x.n}</h3><p>{LandData.labels[x.pr]} {x.g} {x.d} · 전용 {x.a}㎡ · 약 {x.p}평</p></div><strong className={x.rise>=0?'positive':'negative'}>{x.rise>0?'+':''}{x.rise.toFixed(1)}%</strong></div><dl>{[['기준가',x.base],['이후 최고가',x.peak],['최근가',x.recent]].map(([k,t])=><div key={k}><dt>{k}</dt><dd>{fmt(t[1])}</dd><small>{dates(t[0])}</small></div>)}</dl></article>)}
+ {displayed.length>count&&<Button onClick={()=>setCount(n=>n+30)}>더 보기</Button>}</section></>:tab==='market'?<><header><h1>시장 동향·분석</h1><p>등록된 실거래 자료 기준</p></header><div className="market" dangerouslySetInnerHTML={{__html:report}}/></>:<section className="guide"><h1>이용 안내</h1><h2>분석 기준</h2><p>기준가는 선택한 계약월과 가격 범위 내 최저 실거래가예요. 이후 최고가는 다음 달부터의 최고 실거래가이며 상승률은 (이후 최고가 ÷ 기준가 - 1) × 100으로 계산해요.</p><p>단지·법정동·지번·전용면적 정수값으로 묶으며 표시 평형은 추정치예요. 동일 호수의 실제 수익률이 아니며 신고 지연이나 정정에 따라 달라질 수 있어요.</p><h2>개인정보 및 문의</h2><p>테스트 버전은 로그인, 광고 및 외부 사용자 행동 통계를 사용하지 않아요. 검색은 기기에 포함된 데이터로 처리해요.</p><p>운영자 문의: prayforyou.official@gmail.com</p></section>}
+ <footer>서울시·국토교통부 실거래 자료 · {latest}<br/>실제 수익률 또는 투자 권유가 아니에요.</footer></main>;
+}
+createRoot(document.getElementById('root')).render(<TDSMobileAITProvider><App/></TDSMobileAITProvider>);
