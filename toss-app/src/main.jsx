@@ -7,6 +7,8 @@ import {approx} from './generated/area.js';
 import report from './generated/report.js';
 import latest from './generated/date.js';
 import {rankRows,byComplex} from './search.js';
+import { PersonalPage, usePersonal } from './personal.jsx';
+import { apartmentKey, apartmentIdentity } from './personal-data.js';
 import './style.css';
 const initial={province:'seoul',region:'',year:2025,month:9,lo:'9',hi:'10',q:'',direct:false,sizes:['20','21','27','35']};
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:2})+'억';
@@ -27,6 +29,8 @@ function FilterSummary({filter,onExpand}){
 function App(){
  const [f,setF]=useState(initial),[tab,setTab]=useState('search'),[rows,setRows]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[count,setCount]=useState(30),[view,setView]=useState('area'),[dirty,setDirty]=useState(false);
  const [expanded,setExpanded]=useState(false),[applied,setApplied]=useState(null);
+ const personal=usePersonal();
+ const goTab=id=>{setTab(id);scrollTop();};
  const token=useRef(0),cached=useRef(null);
  const expand=()=>{setExpanded(true);scrollTop();};
  const collapse=()=>{setExpanded(false);scrollTop();};
@@ -51,7 +55,7 @@ function App(){
  }
  useEffect(()=>{run(initial,false);return()=>{token.current++}},[]);
  const displayed=view==='complex'?byComplex(rows):rows;
- return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['market','시장 동향'],['guide','이용 안내']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+ return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['favorites','관심 아파트'],['home','내 아파트'],['market','시장 동향']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>goTab(id)}>{label}</button>)}</nav>
  {tab==='search'?<><header className="search-header"><p>수도권 실거래가 기반 · {latest}</p></header>
  {expanded?<section className="panel"><div className="panel-heading"><h2>가격 조건 설정</h2>{applied&&rows.length>0&&!dirty&&!busy&&<button type="button" className="fold-button" aria-expanded={true} onClick={collapse}>접기 ⌃</button>}</div><div className="chips">{provinceOptions.map(([id,label])=><button key={id} aria-pressed={f.province===id} onClick={()=>update('province',id)}>{label}</button>)}</div>
  <div className="pair location-pair"><label>시·군·구<select value={f.region} onChange={e=>update('region',e.target.value)}><option value="">전체 시·군·구</option>{LandData.districtsFor(f.province).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
@@ -62,9 +66,9 @@ function App(){
  <div className="apply-row"><label className="check"><input type="checkbox" checked={f.direct} onChange={e=>update('direct',e.target.checked)}/>직거래 포함</label>
  <div className="primary"><Button onClick={()=>run()} disabled={busy}>{busy?'조회 중':'조건 적용'}</Button></div></div>
  </section>:<FilterSummary filter={applied||initial} onExpand={expand}/> }
- <section className="results" aria-busy={busy}><h2>상승률 순위 {!dirty&&<small>{displayed.length.toLocaleString('ko-KR')+'건'}</small>}</h2><div className="chips"><button aria-pressed={view==='area'} onClick={()=>{setView('area');setCount(30)}}>전체 보기</button><button aria-pressed={view==='complex'} onClick={()=>{setView('complex');setCount(30)}}>단지별 보기</button></div>
- {message&&<p role="status" className="message">{message}</p>}{displayed.slice(0,count).map((x,i)=><article className="result" key={JSON.stringify([x.pr,x.g,x.d,x.n,x.j,x.a])}><div className="result-head"><span className="rank">{i+1}</span><div><h3>{x.n}</h3><p>{LandData.labels[x.pr]} {x.g} {x.d} · 전용 {x.a}㎡ · 약 {x.p}평</p></div><strong className={x.rise>=0?'positive':'negative'}>{x.rise>0?'+':''}{x.rise.toFixed(1)}%</strong></div><dl>{[['기준가',x.base],['이후 최고가',x.peak],['최근 거래가',x.recent]].map(([k,t])=><div key={k}><dt>{k}</dt><dd>{fmt(t[1])}</dd><small>{dates(t[0])}</small></div>)}</dl></article>)}
- {displayed.length>count&&<Button onClick={()=>setCount(n=>n+30)}>더 보기</Button>}</section></>:tab==='market'?<><header><h1>시장 동향·분석</h1><p>등록된 실거래 자료 기준</p></header><div className="market" dangerouslySetInnerHTML={{__html:report}}/></>:<section className="guide"><h1>이용 안내</h1><h2>분석 기준</h2><p>기준가는 선택한 계약월과 가격 범위 내 최저 실거래가예요. 이후 최고가는 다음 달부터의 최고 실거래가이며 상승률은 (이후 최고가 ÷ 기준가 - 1) × 100으로 계산해요.</p><p>단지·법정동·지번·전용면적 정수값으로 묶으며 표시 평형은 추정치예요. 동일 호수의 실제 수익률이 아니며 신고 지연이나 정정에 따라 달라질 수 있어요.</p><h2>개인정보 및 문의</h2><p>테스트 버전은 로그인, 광고 및 외부 사용자 행동 통계를 사용하지 않아요. 검색은 기기에 포함된 데이터로 처리해요.</p><p>운영자 문의: prayforyou.official@gmail.com</p></section>}
- <footer>서울시·국토교통부 실거래 자료 · {latest}<br/>실제 수익률 또는 투자 권유가 아니에요.</footer></main>;
+ <section className="results" aria-busy={busy}>{personal.error&&<p role="status" className="personal-error">{personal.error}</p>}<h2>상승률 순위 {!dirty&&<small>{displayed.length.toLocaleString('ko-KR')+'건'}</small>}</h2><div className="chips"><button aria-pressed={view==='area'} onClick={()=>{setView('area');setCount(30)}}>전체 보기</button><button aria-pressed={view==='complex'} onClick={()=>{setView('complex');setCount(30)}}>단지별 보기</button></div>
+ {message&&<p role="status" className="message">{message}</p>}{displayed.slice(0,count).map((x,i)=><article className="result" key={JSON.stringify([x.pr,x.g,x.d,x.n,x.j,x.a])}><div className="result-head"><span className="rank">{i+1}</span><div><h3>{x.n}</h3><p>{LandData.labels[x.pr]} {x.g} {x.d} · 전용 {x.a}㎡ · 약 {x.p}평</p></div><div className="result-actions"><strong className={x.rise>=0?'positive':'negative'}>{x.rise>0?'+':''}{x.rise.toFixed(1)}%</strong><button type="button" className="favorite-star" disabled={!personal.ready||personal.saving} aria-label={personal.data.favorites.some(a=>apartmentKey(a)===apartmentKey(x))?'관심 아파트 삭제':'관심 아파트 등록'} aria-pressed={personal.data.favorites.some(a=>apartmentKey(a)===apartmentKey(x))} onClick={()=>personal.toggleFavorite(apartmentIdentity(x))}>{personal.data.favorites.some(a=>apartmentKey(a)===apartmentKey(x))?'★':'☆'}</button></div></div><dl>{[['기준가',x.base],['이후 최고가',x.peak],['최근 거래가',x.recent]].map(([k,t])=><div key={k}><dt>{k}</dt><dd>{fmt(t[1])}</dd><small>{dates(t[0])}</small></div>)}</dl></article>)}
+ {displayed.length>count&&<Button onClick={()=>setCount(n=>n+30)}>더 보기</Button>}</section></>:tab==='favorites'||tab==='home'?<PersonalPage key={tab} kind={tab} personal={personal}/>:tab==='market'?<><header><h1>시장 동향·분석</h1><p>등록된 실거래 자료 기준</p></header><div className="market" dangerouslySetInnerHTML={{__html:report}}/></>:<section className="guide"><h1>이용 안내</h1><h2>분석 기준</h2><p>기준가는 선택한 계약월과 가격 범위 내 최저 실거래가예요. 이후 최고가는 다음 달부터의 최고 실거래가이며 상승률은 (이후 최고가 ÷ 기준가 - 1) × 100으로 계산해요.</p><p>단지·법정동·지번·전용면적 정수값으로 묶으며 표시 평형은 추정치예요. 동일 호수의 실제 수익률이 아니며 신고 지연이나 정정에 따라 달라질 수 있어요.</p><h2>개인정보 및 문의</h2><p>테스트 버전은 로그인, 광고 및 외부 사용자 행동 통계를 사용하지 않아요. 검색은 기기에 포함된 데이터로 처리해요. 관심 아파트와 내 아파트의 매수가·매수일은 토스 기기 저장소에 보관하며 운영자 서버로 전송하지 않아요. 기기 변경이나 미니앱 삭제 시 유지되지 않을 수 있어요.</p><p>운영자 문의: prayforyou.official@gmail.com</p></section>}
+ <footer>서울시·국토교통부 실거래 자료 · {latest}<br/>실제 수익률 또는 투자 권유가 아니에요.<br/><button type="button" className="guide-link" onClick={()=>goTab('guide')}>이용 안내 · 개인정보 및 문의</button></footer></main>;
 }
 createRoot(document.getElementById('root')).render(<TDSMobileAITProvider><App/></TDSMobileAITProvider>);

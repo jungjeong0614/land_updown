@@ -72,3 +72,34 @@ nav button{padding:0;min-width:0}
 .results dl{padding:4px;margin:4px 0 0}
 .results dl dt,.results dl small{font-size:11px;line-height:1.25}
 .results dd{font-size:15px;line-height:1.25;margin:2px 0}
+
+/* Personal mini-app views. */
+nav{gap:4px}nav button{font-size:12px;white-space:nowrap}
+.result-actions{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.favorite-star{border:0;background:transparent;color:#9da7b4;font-size:23px;padding:0;min-width:32px;min-height:32px;line-height:1}
+.favorite-star[aria-pressed=true]{color:#e7a32b}
+.guide-link,.text-action{border:0;background:transparent;color:#3182f6;font-weight:600;font-size:13px;padding:8px 2px;min-height:36px}
+.text-action:disabled,.favorite-star:disabled{opacity:.45}
+.personal-page{padding-top:12px}
+.personal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.personal-heading h2,.personal-heading h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.personal-heading h2{font-size:18px}.personal-heading h2 small{font-size:12px;color:#8b95a1;font-weight:400}
+.personal-heading h3{font-size:16px}.personal-page>p{font-size:13px}
+.personal-date{font-size:12px;margin-top:5px}
+.personal-box{border:1px solid #e5e8eb;border-radius:12px;padding:12px;margin-top:10px;min-width:0}
+.personal-box label{margin:8px 0}.personal-box input:not([type=checkbox]),.personal-box select{min-height:40px;margin-top:4px;padding:8px;font-size:14px}
+.personal-box .primary{margin-top:8px}.personal-box .primary button{min-height:44px}
+.personal-empty{text-align:center;background:#f5f6f8;border-radius:12px;padding:24px 12px;margin-top:14px}
+.personal-empty p{margin:8px 0 14px}.personal-tools{text-align:right}
+.pick-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;border:0;border-top:1px solid #e5e8eb;background:transparent;color:inherit;padding:10px 0;font-size:14px}
+.pick-row span{min-width:0}.pick-row small{display:block;color:#6b7684;font-size:11px;line-height:1.5;overflow-wrap:anywhere}.pick-row>b{white-space:nowrap;color:#3182f6}.pick-row:disabled{opacity:.55}
+.picker-status{margin-top:8px;font-size:12px}.personal-error{color:#d92d20;font-size:13px}
+.saved-actions{display:flex;gap:8px;flex-shrink:0}.remove-action{color:#6b7684}
+.remove-confirm{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:12px}
+.saved-card>p{font-size:12px}.gain{display:flex;align-items:baseline;gap:10px;margin:4px 0}.gain strong{font-size:25px}.gain span{font-size:16px;font-weight:700}
+.saved-card dl{margin-top:8px;padding:8px 4px}
+.watch-price{display:flex;justify-content:space-between;gap:8px;margin-top:8px}.watch-price>div:last-child{text-align:right}.watch-price strong{font-size:22px}.watch-price p,.watch-price small{font-size:12px}.watch-price small{display:block;color:#6b7684}
+.trend{margin:10px 0 0}.trend figcaption,.trend-range{font-size:11px;color:#6b7684}.trend svg{display:block;width:100%;max-height:115px}.trend-range{display:flex;justify-content:space-between}
+.personal-note{margin-top:12px;color:#8b95a1;font-size:11px!important;line-height:1.5}
+@media(prefers-color-scheme:dark){.personal-box,.pick-row{border-color:#42424a}.personal-empty{background:#27272f}.personal-error{color:#ff8b84}.text-action,.guide-link,.pick-row>b{color:#8bbaff}}
+@media(max-width:340px){nav button{font-size:11px}.result-actions strong{font-size:17px}.favorite-star{min-width:27px}}
