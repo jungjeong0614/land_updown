@@ -5,13 +5,9 @@ on:
     paths:
       - 'scripts/collect_molit.py'
       - 'scripts/test_collect_molit.py'
+      - 'scripts/build_molit_overlay.py'
       - '.github/workflows/molit-staging.yml'
   workflow_dispatch:
-    inputs:
-      full_seoul:
-        description: 'Collect Seoul 25 districts, latest 3 months (staging only)'
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -21,7 +17,7 @@ jobs:
   validate:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,11 +28,12 @@ jobs:
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
         run: python scripts/collect_molit.py --smoke --output staging/molit-smoke
-      - name: Collect Seoul staging snapshot
-        if: github.event_name == 'workflow_dispatch' && inputs.full_seoul
+      - name: Collect capital region staging snapshots
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
-        run: python scripts/collect_molit.py --months 3 --output staging/molit-seoul
+        run: python scripts/collect_molit.py --capital --months 3 --output staging/molit-capital
+      - name: Build and validate staged common dataset
+        run: python scripts/build_molit_overlay.py --input staging/molit-capital --output staging/public/data/live
       - uses: actions/upload-artifact@v4
         with:
           name: molit-validation

@@ -7,3 +7,8 @@
 - Next: verify actual API schema, quota, complete capital region code mapping (including Incheon 2026 reorganization), historical reconciliation of legacy Seoul and v2 data, staged manifest and consumer integration. Do not activate schedule, overwrite live data, or expose API until validation and explicit production approval.
 - GitHub scheduled workflows only execute on the default branch; production schedule requires separately approved change.
 - GA4 unchanged: this is a backend collection job, not a user event. Admin ingestion health and Toss remote dataset access remain follow-up.
+
+## Capital-region validation
+- Current legal district codes include the 2026 Hwaseong and Incheon reorganizations. Current three-month snapshots are grouped by service city; old administrative-code months are deliberately blocked until verified.
+- Dev push runs full capital collection and creates immutable, hashed city/month files in the workflow artifact only. No automatic merge, live replacement, or deployment.
+- Before publishing: reconcile overlaps and exact complex identities with legacy files, verify quota and all district results, implement versioned manifest consumption and failure fallback, then approve production activation separately.
