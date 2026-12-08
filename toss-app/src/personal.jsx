@@ -4,6 +4,7 @@ import {Button} from '@toss/tds-mobile';
 import {LandData} from './generated/land-data.js';
 import {approx} from './generated/area.js';
 import latest from './generated/date.js';
+import {PeerComparison} from './peer.jsx';
 import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain} from './personal-data.js';
 const STORE='land_updown_personal_v1',empty={favorites:[],home:[]};
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'억';
@@ -55,8 +56,8 @@ function Picker({kind,personal,onPick,onClose}){
 function HomeForm({x,personal,onClose}){
  const [price,setPrice]=useState(x.purchase?String(x.purchase/10000):''),[bought,setBought]=useState(x.bought||'');
  const maxDate=asOf?date(asOf).replace(/\./g,'-'):new Date().toISOString().slice(0,10);
- const valid=purchaseAmount(price)!==null&&(!bought||(/^\d{4}-\d{2}-\d{2}$/.test(bought)&&bought<=maxDate));
- return <section className="personal-box"><div className="personal-heading"><h2>내 아파트 등록</h2><button className="text-action" type="button" onClick={onClose}>취소</button></div><b>{x.n}</b><p>{place(x)}</p><label>내 매수가 (억 원)<input type="number" inputMode="decimal" min=".0001" step=".0001" value={price} onChange={e=>setPrice(e.target.value)} placeholder="예: 9.4"/></label><label>매수 계약일 (선택)<input type="date" max={maxDate} value={bought} onChange={e=>setBought(e.target.value)}/></label><p className="picker-status">매수일을 입력하면 해당 날짜부터의 거래를 비교해요.</p><div className="primary"><Button disabled={!valid||personal.saving} onClick={async()=>{if(await personal.saveHome(x,purchaseAmount(price),bought))onClose()}}>저장하기</Button></div></section>;
+ const valid=purchaseAmount(price)!==null&&/^\d{4}-\d{2}-\d{2}$/.test(bought)&&bought<=maxDate;
+ return <section className="personal-box"><div className="personal-heading"><h2>내 아파트 등록</h2><button className="text-action" type="button" onClick={onClose}>취소</button></div><b>{x.n}</b><p>{place(x)}</p><label>내 매수가 (억 원)<input type="number" inputMode="decimal" min=".0001" step=".0001" value={price} onChange={e=>setPrice(e.target.value)} placeholder="예: 9.4"/></label><label>매수 계약일<input type="date" max={maxDate} value={bought} onChange={e=>setBought(e.target.value)}/></label><p className="picker-status">매수 계약일은 같은 달에 비슷한 가격으로 거래된 아파트를 비교하는 데 필요해요.</p><div className="primary"><Button disabled={!valid||personal.saving} onClick={async()=>{if(await personal.saveHome(x,purchaseAmount(price),bought))onClose()}}>저장하기</Button></div></section>;
 }
 function Trend({series}){
  const good=series.filter(x=>x.price!==null);if(!good.length)return null;
@@ -84,11 +85,11 @@ export function PersonalPage({kind,personal}){
  {editing&&<HomeForm key={apartmentKey(editing)} x={editing} personal={personal} onClose={()=>setEditing(null)}/>}
  {personal.ready&&!items.length&&!picker&&!editing&&<div className="personal-empty"><b>등록한 {title}가 없어요.</b><p>아파트와 전용면적을 선택해 등록해 보세요.</p><Button onClick={()=>setPicker(true)}>아파트 추가하기</Button></div>}
  {items.length>0&&<div className="personal-tools"><button className="text-action" disabled={loading} onClick={()=>setRefresh(x=>x+1)}>{loading?'거래 조회 중':'거래 다시 확인'}</button></div>}
- {items.map(a=>{const key=apartmentKey(a),s=stats[key],v=s?.value,g=home&&v?gain(v.recent[1],a.purchase):null;return <article className="personal-box saved-card" key={key}><div className="personal-heading"><h3>{a.n}</h3><div className="saved-actions">{home&&<button className="text-action" disabled={personal.saving} onClick={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}>수정</button>}<button className="text-action remove-action" disabled={personal.saving} onClick={()=>setRemoveKey(key)}>삭제</button></div></div><p>{place(a)}</p>
+ {items.map((a,index)=>{const key=apartmentKey(a),s=stats[key],v=s?.value,g=home&&v?gain(v.recent[1],a.purchase):null;return <article className="personal-box saved-card" key={key}><div className="personal-heading"><h3>{a.n}</h3><div className="saved-actions">{home&&<button className="text-action" disabled={personal.saving} onClick={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}>수정</button>}<button className="text-action remove-action" disabled={personal.saving} onClick={()=>setRemoveKey(key)}>삭제</button></div></div><p>{place(a)}</p>
  {removeKey===key&&<div className="remove-confirm"><span>등록을 삭제할까요?</span><button className="text-action" onClick={()=>setRemoveKey(null)}>취소</button><button className="text-action remove-action" disabled={personal.saving} onClick={async()=>{if(await personal.remove(kind,a))setRemoveKey(null)}}>삭제</button></div>}
  {home&&<p className="personal-date">내 매수가 {fmt(a.purchase)}{a.bought?' · '+a.bought.replace(/-/g,'.'):''}</p>}
  {!s?<p className="picker-status">실거래 조회 중이에요.</p>:s.error?<p className="personal-error">거래 조회에 실패했어요. 다시 확인해 주세요.</p>:!v?<p className="picker-status">해당 기간의 비교 가능한 중개 거래가 없어요.</p>:<>
  {home?<><p className="personal-date">최근 실거래 기준 예상 가격 차이</p><div className={'gain '+(g.amount>=0?'positive':'negative')}><strong>{signed(g.amount)}</strong><span>{g.rate>0?'+':''}{g.rate.toFixed(1)}%</span></div><dl><div><dt>내 매수가</dt><dd>{fmt(a.purchase)}</dd></div><div><dt>최근 거래가</dt><dd>{fmt(v.recent[1])}</dd><small>{date(v.recent[0])}</small></div><div><dt>{a.bought?'매수 후 최고가':'자료 내 최고가'}</dt><dd>{fmt(v.peak[1])}</dd><small>{date(v.peak[0])}</small></div></dl><Trend series={v.series}/></>:<><div className="watch-price"><div><p>최근 거래가</p><strong>{fmt(v.recent[1])}</strong><small>{date(v.recent[0])}</small></div><div><p>기준월 거래</p><b>{v.monthCount}건</b><small>{v.change===null?'전월 비교 불가':'전월 중위가 대비 '+signed(v.change)}</small></div></div><Trend series={v.series}/></>}
- </>}</article>})}
+ </>}{home&&<PeerComparison home={a} stats={v} personal={personal} defaultOpen={index===0} refresh={refresh} onEdit={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}/>}</article>})}
  <p className="personal-note">직거래 제외 · 최근 거래일에 복수 거래가 있으면 중위가를 표시해요. 등록 정보는 현재 기기에 저장돼요. 앱에 포함된 자료 갱신 시 가격이 바뀌며 실제 매물가·감정가·순수익률은 아니에요.</p></section>;
 }
