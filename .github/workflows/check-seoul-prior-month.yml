@@ -1,0 +1,22 @@
+name: Verify preceding Seoul transaction month
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/check_seoul_prior_month.py'
+      - '.github/workflows/check-seoul-prior-month.yml'
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify public transaction coverage without publication
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+        run: python scripts/check_seoul_prior_month.py
