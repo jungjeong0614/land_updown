@@ -2,13 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "dev": false
+      "dev": false,
+      "molit-data": false
     }
   },
   "rewrites": [
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/data/live/:file",
+      "destination": "/api/live-data?file=:file"
     }
   ],
   "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs",

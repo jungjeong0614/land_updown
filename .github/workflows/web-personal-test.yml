@@ -10,6 +10,9 @@ on:
       - 'toss-app/src/personal-data.js'
       - 'scripts/export-public.cjs'
       - 'scripts/test-web-personal.cjs'
+      - 'api/live-data.js'
+      - 'scripts/test-live-api.cjs'
+      - 'vercel.json'
       - 'admin-analytics.js'
       - 'api/admin/analytics.js'
       - '.github/workflows/web-personal-test.yml'
@@ -26,7 +29,7 @@ jobs:
           node-version: '22'
       - run: node --input-type=module --check < personal-web.js
       - run: node --check admin-analytics.js && node --check api/admin/analytics.js
-      - run: node --test scripts/test-live-loader.cjs
+      - run: node --test scripts/test-live-loader.cjs scripts/test-live-api.cjs
       - run: node --test toss-app/scripts/search.test.mjs
       - run: node scripts/generate-market.cjs && node scripts/export-public.cjs
       - run: node --test scripts/test-web-personal.cjs
