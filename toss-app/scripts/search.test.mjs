@@ -19,3 +19,5 @@ test('peer comparison inclusive price limits, same month, latest-day median, and
  assert.equal(comparePeers(rows,h,[20250930,120000],peerDefaults,ap,20251201),null);
  assert.equal(purchaseMonthBounds('2025-02-30'),null);assert.equal(purchaseMonthBounds('2025-12-01').end,20260101);
 });
+
+test('saved home and favorites from old versions survive data refresh and peer comparison',()=>{const x=fromRaw(raw[0],()=>24);const saved={favorites:[x],home:[{...x,purchase:94000,bought:'2025-09-01'},{...x,j:'2',purchase:93000}]};const str=JSON.stringify(saved);const before=parseSaved(str);tradeStats(raw[0][5],20261207);assert.deepEqual(parseSaved(str),before);assert.deepEqual(before,saved);});

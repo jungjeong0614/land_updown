@@ -22,6 +22,7 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
   if(!open||!eligible||!supported){setBusy(false);return;}
   setBusy(true);
   (async()=>{try{
+   await LandData.refreshLive();if(!active)return;
    const province=opts.region==='all'?'all':home.pr;
    const selected=new Set(opts.region==='district'?[LandData.cityKey(home.pr,home.g)]:[]);
    const plan=LandData.plan(province,bounds.year,bounds.month,selected);
@@ -29,7 +30,7 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
    if(!active||!raw)return;
    const computed=comparePeers(raw,home,recent,opts,approx,dataAsOf());
    if(active)setResult(computed);
-  }catch(e){if(active)setError('비교 데이터를 불러오지 못했어요. 다시 시도해 주세요.');}
+  }catch(e){if(active)setError('일부 실거래 자료를 불러오지 못해 비교 결과를 계산하지 못했어요. 다시 시도해 주세요.');}
   finally{if(active)setBusy(false);}})();
   return()=>{active=false};
  },[open,signature,eligible,supported]);
