@@ -1,0 +1,27 @@
+name: Daily MOLIT public data update
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: molit-publish
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts -p test_collect_molit.py
+      - name: Collect complete recent three months
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+        run: python scripts/collect_molit.py --capital --months 3 --output staging/molit-capital
+      - name: Verify and atomically publish
+        run: bash scripts/publish_molit.sh
