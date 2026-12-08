@@ -57,7 +57,7 @@ function App(){
  }
  useEffect(()=>{run(initial,false);return()=>{token.current++}},[]);
  const displayed=view==='complex'?byComplex(rows):rows;
- return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['favorites','관심 아파트'],['home','내 아파트'],['market','시장 동향']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>goTab(id)}>{label}</button>)}</nav>
+ return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['home','내 아파트'],['favorites','관심 아파트'],['market','시장 동향']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>goTab(id)}>{label}</button>)}</nav>
  {tab==='search'?<><header className="search-header"><p>수도권 실거래가 기반 · {dataDate}</p></header>
  {expanded?<section className="panel"><div className="panel-heading"><h2>가격 조건 설정</h2>{applied&&rows.length>0&&!dirty&&!busy&&<button type="button" className="fold-button" aria-expanded={true} onClick={collapse}>접기 ⌃</button>}</div><div className="chips">{provinceOptions.map(([id,label])=><button key={id} aria-pressed={f.province===id} onClick={()=>update('province',id)}>{label}</button>)}</div>
  <div className="pair location-pair"><label>시·군·구<select value={f.region} onChange={e=>update('region',e.target.value)}><option value="">전체 시·군·구</option>{LandData.districtsFor(f.province).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
