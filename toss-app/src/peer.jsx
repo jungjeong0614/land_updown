@@ -11,15 +11,15 @@ const regions=[['all','수도권 전체'],['province','동일 시·도'],['distr
 const areas=[['all','전체 평형'],['band','동일 평형대'],['exact','동일 전용면적']];
 const ranges=[[1000,'±1,000만 원'],[2000,'±2,000만 원'],[5000,'±5,000만 원'],[10000,'±1억 원']];
 const label=(list,key)=>list.find(([k])=>k===key)?.[1];
-export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit}){
- const [higherOpen,setHigherOpen]=useState(false),[allOpen,setAllOpen]=useState(false),[allLimit,setAllLimit]=useState(30);const [open,setOpen]=useState(false),[settings,setSettings]=useState(false),[draft,setDraft]=useState(peerDefaults),[opts,setOpts]=useState(peerDefaults),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[limit,setLimit]=useState(3),[retry,setRetry]=useState(0),[progress,setProgress]=useState('');
+export function PeerComparison({home,stats,personal,refresh,onEdit}){
+ const [higherOpen,setHigherOpen]=useState(false),[allOpen,setAllOpen]=useState(false),[allLimit,setAllLimit]=useState(30);const [settings,setSettings]=useState(false),[draft,setDraft]=useState(peerDefaults),[opts,setOpts]=useState(peerDefaults),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[limit,setLimit]=useState(3),[retry,setRetry]=useState(0),[progress,setProgress]=useState('');
  const bounds=purchaseMonthBounds(home.bought),recent=stats?.recent;
  const eligible=!!(bounds&&recent&&recent[0]>=bounds.end);
  const supported=!!(bounds&&bounds.year>=Math.min(...LandData.years[home.pr]));
  const signature=JSON.stringify([apartmentKey(home),home.purchase,home.bought,recent,opts,refresh,retry]);
  useEffect(()=>{
   let active=true;setResult(null);setError('');setLimit(3);setProgress('');
-  if(!open||!eligible||!supported){setBusy(false);return;}
+  if(!eligible||!supported){setBusy(false);return;}
   setBusy(true);
   (async()=>{try{
    await LandData.refreshLive();if(!active)return;
@@ -33,11 +33,11 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
   }catch(e){if(active)setError('일부 실거래 자료를 불러오지 못해 비교 결과를 계산하지 못했어요. 다시 시도해 주세요.');}
   finally{if(active)setBusy(false);}})();
   return()=>{active=false};
- },[open,signature,eligible,supported]);
+ },[signature,eligible,supported]);
  const lo=Math.max(0,home.purchase-opts.range),hi=home.purchase+opts.range;
  return <section className="peer-section" aria-label="비슷한 가격에 더 많이 오른 아파트">
- <div className="personal-heading"><h3>비슷한 가격대 비교</h3><button type="button" className="text-action" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'접기':'비교하기'}</button></div>
- {open&&<>{!bounds?<div className="peer-empty"><p>같은 계약월의 아파트를 비교하려면 매수 계약일이 필요해요.</p><button className="text-action" onClick={onEdit}>매수 계약일 입력</button></div>:!supported?<p className="peer-empty">2023년 이후 매수 계약월부터 비교할 수 있어요.</p>:!eligible?<p className="peer-empty">{!stats?'내 아파트 거래 조회 후 비교할 수 있어요.':'매수 다음 달 이후의 내 아파트 중개 거래가 확인되면 비교 순위를 볼 수 있어요.'}</p>:<>
+ <div className="personal-heading"><h3>비슷한 가격대 비교</h3></div>
+ {!bounds?<div className="peer-empty"><p>같은 계약월의 아파트를 비교하려면 매수 계약일이 필요해요.</p><button className="text-action" onClick={onEdit}>매수 계약일 입력</button></div>:!supported?<p className="peer-empty">2023년 이후 매수 계약월부터 비교할 수 있어요.</p>:!eligible?<p className="peer-empty">{!stats?'내 아파트 거래 조회 후 비교할 수 있어요.':'매수 다음 달 이후의 내 아파트 중개 거래가 확인되면 비교 순위를 볼 수 있어요.'}</p>:<>
  <div className="peer-conditions"><p>{bounds.year}년 {bounds.month}월 · {fmt(lo)}~{fmt(hi)} (하한 이상, 상한 미만)</p><button type="button" className="text-action" aria-expanded={settings} onClick={()=>{setDraft(opts);setSettings(v=>!v)}}>조건 변경</button></div>
  <p className="peer-caption">{label(regions,opts.region)} · {label(areas,opts.area)} · 직거래 제외</p>
  {settings&&<div className="peer-settings"><label>비교 지역<select value={draft.region} onChange={e=>setDraft(v=>({...v,region:e.target.value}))}>{regions.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>비교 면적<select value={draft.area} onChange={e=>setDraft(v=>({...v,area:e.target.value}))}>{areas.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>매수가 오차 범위<select value={draft.range} onChange={e=>setDraft(v=>({...v,range:+e.target.value}))}>{ranges.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button type="button" className="peer-apply" onClick={()=>{setOpts({...draft});setSettings(false)}}>조건 적용</button></div>}
@@ -50,6 +50,6 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
  {result.higher.length>limit&&<button type="button" className="peer-apply secondary" onClick={()=>setLimit(n=>n+30)}>더 보기 ({result.higher.length-limit}개 남음)</button>}</>}
  <button type="button" className="peer-apply secondary" aria-expanded={allOpen} onClick={()=>setAllOpen(v=>!v)}>전체 비교 순위 {result.total}개 {allOpen?'접기':'보기 ⌄'}</button>{allOpen&&<>{result.all.slice(0,allLimit).map((a,i)=><div className="peer-all-row" key={apartmentKey(a)}><span>{i+1}위 · {a.isOwn?'내 아파트 · ':''}{a.n} · 전용 {a.a}㎡</span><b className={a.rate>=0?'positive':'negative'}>{rate(a.rate)}</b></div>)}{result.all.length>allLimit&&<button type="button" className="peer-apply secondary" onClick={()=>setAllLimit(n=>n+30)}>더 보기</button>}</>}
  </>}
- </>}</>}
+ </>}
  </section>;
 }
