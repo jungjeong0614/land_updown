@@ -126,3 +126,78 @@ main:has(.portal-nav) .report-table th{background:#f2f4f6}
  #search .mobile-metrics>div{padding:5px 2px}
 }
 @media(max-width:360px){#search .search-result-card{padding:9px}#search .search-result-summary>div{padding:0 4px}#search .search-result-summary small,#search .search-result-summary strong{font-size:10px}#search .result-controls .mobile-sort select{max-width:113px}}
+
+/* v2026.12.09.14 compact alignment. Public web only. */
+body:has(.portal-nav){--wd-gap:8px;--wd-pad:12px;--wd-line-height:1.4;--wd-control:40px;--wd-small-control:34px}
+#search #view-note[hidden]{display:none!important}
+#search .mobile-result-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px}
+#search .mobile-result-name{display:flex;flex-wrap:nowrap;min-width:0;gap:4px}
+#search .mobile-result-name>b,#search .mobile-result-name>.complex-toggle{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.35}
+#search .mobile-result-name .navbtn{width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0;margin:0;border-radius:6px}
+#search .mobile-result-gain{flex-direction:row;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap;margin:0}
+#search .mobile-result-gain .up{font-size:14px;line-height:1.3;padding:4px 5px}
+#search .mobile-result-gain .mobile-gain-amount{font-size:11px;line-height:1.3}
+#search .mobile-gain-amount::before{content:'·';margin-right:4px;color:var(--wd-muted);font-weight:500}
+#search .mobile-result-meta{display:flex;align-items:center;gap:4px;margin:4px 0;min-width:0}
+#search .mobile-result-meta>span{line-height:var(--wd-line-height);flex:1 1 120px}
+#search .mobile-result-meta .registration-actions{gap:4px}
+#search .mobile-result-meta .web-star,#search .mobile-result-meta .web-home{width:32px;height:32px;min-width:32px;min-height:32px;padding:0;line-height:1;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}
+#search #mobile-results .mobile-result{padding:10px;margin:0 0 var(--wd-gap);border-radius:12px}
+#search #mobile-results .mobile-detail{margin-left:6px}
+#search .mobile-metrics,#personal-web .pw-metrics,#personal-web .buy-metrics,#personal-web .buy-summary-grid{gap:6px;align-items:stretch;grid-auto-rows:1fr}
+#search .mobile-metrics>div,#personal-web .pw-metrics>.pw-metric,#personal-web .buy-metrics>.buy-metric{min-width:0;min-height:64px;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;line-height:1.35;padding:7px 3px;border-radius:8px;text-align:center}
+#search .mobile-metrics small,#personal-web .pw-metrics .pw-muted,#personal-web .buy-metrics small{margin:0;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#search .mobile-metrics b,#personal-web .pw-metrics strong,#personal-web .buy-metrics strong{font-variant-numeric:tabular-nums;line-height:1.3}
+#personal-web>.pw-heading{gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+#personal-web>.pw-heading>.pw-button{min-height:var(--wd-control);height:var(--wd-control);padding:7px 9px;white-space:nowrap}
+#personal-web .pw-list-toolbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:stretch;margin:0 0 var(--wd-gap)}
+#personal-web .pw-list-toolbar>.pw-button,#personal-web .pw-list-toolbar>select{display:block;width:100%;max-width:none;min-width:0;height:var(--wd-control);min-height:var(--wd-control);margin:0;padding:5px 6px;font-size:12px;line-height:1.25;border:1px solid var(--wd-line);border-radius:9px;background:white;color:var(--wd-navy);white-space:normal;word-break:keep-all}
+#personal-web .pw-list-toolbar>select{white-space:nowrap}
+#personal-web .pw-box.pw-saved-card{padding:var(--wd-pad);margin:0 0 var(--wd-gap);border-radius:14px}
+#personal-web .pw-saved-card .pw-saved-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-height:var(--wd-small-control);margin:0 0 4px}
+#personal-web .pw-saved-head>.pw-saved-name{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;min-width:0;width:auto}
+#personal-web .pw-saved-head>.pw-saved-name h3{min-width:0;flex:0 1 auto;margin:0;font-size:14px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#personal-web .pw-saved-head .pw-naver-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-height:28px;min-width:28px;padding:0;flex:0 0 28px;line-height:1;border-radius:6px}
+#personal-web .pw-saved-head>.pw-actions{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;margin:0;justify-content:flex-end}
+#personal-web .pw-saved-head .pw-actions>.pw-button{min-height:var(--wd-small-control);height:var(--wd-small-control);padding:5px 7px;font-size:11px;line-height:1.3;white-space:nowrap;border-radius:7px}
+#personal-web .pw-saved-card>.pw-muted{margin:4px 0 6px;line-height:var(--wd-line-height)}
+#personal-web .pw-saved-card .pw-metrics{margin:6px 0 0}
+#personal-web .pw-controls,#personal-web .buy-form,#personal-web .buy-tabs,#personal-web .buy-price-layout{gap:8px}
+#personal-web .pw-controls label,#personal-web .buy-field{gap:4px;margin:0;line-height:1.35}
+#personal-web .pw-controls input,#personal-web .pw-controls select,#personal-web .pw-controls .pw-button,#personal-web .buy-field input,#personal-web .buy-field select,#personal-web .buy-form>.buy-btn{height:var(--wd-control);min-height:var(--wd-control);padding:6px 8px}
+#personal-web .buy-tabs .buy-btn{min-height:44px;line-height:1.35;padding:7px 8px}
+#personal-web .buy-price-controls>.buy-primary,#personal-web .buy-form>.buy-primary{height:44px;min-height:44px}
+#personal-web .buy-ui .buy-row,#personal-web .buy-selector-head,#personal-web.buy-ui .buy-row{gap:6px;align-items:center}
+#personal-web .buy-naver,#personal-web .buy-selector-head .buy-change{min-height:var(--wd-small-control);height:var(--wd-small-control);padding:5px 8px}
+#personal-web .buy-naver{min-width:var(--wd-small-control)}
+#personal-web .buy-history .buy-table td,#personal-web .buy-history .buy-table th{padding:7px 5px;line-height:1.35;white-space:nowrap}
+#personal-web .buy-history .buy-table table{width:100%;min-width:max-content}
+#personal-web .pw-box,#personal-web .buy-card,#personal-web .buy-price-controls,#personal-web .buy-price-output,#personal-web .buy-content>.buy-form{margin-block:0 var(--wd-gap)}
+main:has(.portal-nav) .report-section,main:has(.portal-nav) .market-summary{margin-block:var(--wd-gap);line-height:1.5}
+main:has(.portal-nav) .market-cards{gap:6px;grid-auto-rows:1fr}
+main:has(.portal-nav) .market-card{height:100%;justify-content:center;gap:4px}
+@media(max-width:700px){
+ #search .result-controls{align-items:center}
+ #search .result-controls .view-tabs button,#search .result-controls .mobile-sort select{height:38px;min-height:38px}
+ #search .mobile-result-head{grid-template-columns:auto minmax(0,1fr) auto}
+ #search .mobile-result-name>b,#search .mobile-result-name>.complex-toggle{font-size:12px}
+ #personal-web .pw-list-toolbar>.pw-button,#personal-web .pw-list-toolbar>select{font-size:11px}
+ #personal-web .pw-saved-head .pw-actions>.pw-button{padding:4px 6px}
+ #personal-web .pw-saved-head>.pw-saved-name h3{font-size:13px}
+ #personal-web .pw-saved-head>.pw-actions{gap:3px}
+ #personal-web .pw-metrics>.pw-metric strong{font-size:14px}
+ main:has(.portal-nav) .report-section,main:has(.portal-nav) .market-summary{padding:12px}
+}
+@media(max-width:360px){
+ #search .mobile-result-head{grid-template-columns:auto minmax(0,1fr) auto;gap:3px}
+ #search .mobile-result-gain{gap:2px}
+ #search .mobile-result-gain .up{font-size:12px;padding:3px}
+ #search .mobile-result-gain .mobile-gain-amount{font-size:10px}
+ #search .mobile-gain-amount::before{margin-right:2px}
+ #search .mobile-result-name .navbtn{width:24px;min-width:24px;height:24px;min-height:24px;flex-basis:24px}
+ #personal-web .pw-saved-head{gap:4px}
+ #personal-web .pw-saved-head .pw-actions>.pw-button{font-size:10px;padding:4px}
+ #personal-web .pw-saved-head .pw-naver-link{width:24px;height:24px;min-width:24px;min-height:24px;flex-basis:24px}
+ #personal-web .pw-list-toolbar{gap:4px}
+ #personal-web .pw-list-toolbar>.pw-button,#personal-web .pw-list-toolbar>select{font-size:10px;padding:4px}
+}
