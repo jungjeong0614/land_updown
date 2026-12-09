@@ -68,3 +68,6 @@ button,input,select,textarea{max-width:100%}
 #search .dual-price input[type=range]{max-width:none}
 
 .compact-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;font-size:12px;margin:8px 0 10px}.compact-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}.compact-footer a[aria-current=page]{font-weight:700}.live-market-table{width:100%;min-width:0;border-collapse:collapse;font-size:12px}.live-market-table td,.live-market-table th{padding:7px 4px;text-align:center;border-bottom:1px solid #e1e8f0;white-space:normal;overflow-wrap:anywhere}.live-market-table th{font-weight:600}.market-live{margin:12px 0}.market-live p{font-size:12px}.market-live h2{font-size:16px}
+
+/* Public reports: never let a long title collapse the numeric columns. */
+.report-table table{width:max-content;min-width:100%}.report-table th,.report-table td{white-space:nowrap}.report-table td:nth-child(3){max-width:260px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}

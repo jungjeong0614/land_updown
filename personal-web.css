@@ -69,3 +69,11 @@
 .pw-all-row{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #e1e8f0;padding:8px 2px;font-size:12px;overflow-wrap:anywhere}.pw-all-row>span{flex:1;min-width:0}.pw-all-row>strong{flex:none}
 
 .pw-higher-fixed>h4{font-size:14px;margin:0;padding:10px 6px;font-weight:600;overflow-wrap:anywhere}.pw-higher-fixed>p{padding:0 6px 8px;margin:0}
+
+/* Keep controls grouped; give names a full row before squeezing labels. */
+.personal-web .pw-saved-name{flex:1 1 180px;flex-wrap:wrap}
+.personal-web .pw-heading>.pw-actions{flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.personal-web .pw-actions .pw-button{white-space:nowrap}
+.personal-web .pw-metric p,.mobile-metrics small{word-break:keep-all;overflow-wrap:normal}
+.mobile-result-name{flex:1 1 100px;word-break:keep-all}.mobile-result-head{flex-wrap:wrap}.mobile-result-head>.up{margin-left:auto;white-space:nowrap}
+@media(max-width:480px){.personal-web .pw-heading:has(>.pw-saved-name)>.pw-saved-name{flex-basis:100%}.personal-web .pw-heading:has(>.pw-saved-name)>.pw-actions{margin-left:auto}}
