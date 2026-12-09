@@ -8,6 +8,8 @@ on:
       - 'index.html'
       - 'data-loader.js'
       - 'toss-app/src/personal-data.js'
+      - 'toss-app/src/search.js'
+      - 'scripts/test-live-loader.cjs'
       - 'scripts/export-public.cjs'
       - 'scripts/test-web-personal.cjs'
       - 'api/live-data.js'

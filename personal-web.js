@@ -1,4 +1,4 @@
-import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers,upsertHome} from './personal-data.js?v=home-link-1';
+import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers,upsertHome} from './personal-data.js?v=stats-clean-1';
 const $=id=>document.getElementById(id), root=$('personal-web'), search=$('search'), bridge=window.landWebBridge;
 const STORE='land_updown_web_personal_v1', cap=30, ld=LandData, approx=bridge.approx;
 let data={favorites:[],home:[]},storageError='',tab='search',generation=0,editing=null,picking=false,peerOptions=new Map(),peerLimits=new Map(),peerCache=new Map(),statsCache=new Map(),peerSeen=new Set(),snapshotVersion='';
@@ -46,7 +46,7 @@ function syncTab(){
  tab=next;generation++;picking=false;editing=null;peerSeen.clear();peerOptions.clear();peerLimits.clear();clearCaches();
  search.hidden=tab!=='search';root.hidden=tab==='search';
  for(const a of document.querySelectorAll('[data-personal-tab]')){if(a.dataset.personalTab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
- if(tab!=='search'){track(tab==='home'?'my_home_view':'favorite_view');render();}else updateStars();
+ if(tab!=='search'){track(tab==='home'?'my_home_view':'favorite_view');render();}else{updateStars();bridge.ensureSearch();}
 }
 window.addEventListener('hashchange',syncTab);
 document.querySelectorAll('[data-personal-tab]').forEach(a=>a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const h=new URL(a.href).hash;if(location.hash===h)return;e.preventDefault();location.hash=h;}));

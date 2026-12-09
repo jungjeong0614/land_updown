@@ -11,6 +11,7 @@ for(const name of fs.readdirSync(root)){
   if(fs.lstatSync(src).isFile())fs.copyFileSync(src,path.join(out,name));
 }
 fs.copyFileSync(path.join(root,'toss-app','src','personal-data.js'),path.join(out,'personal-data.js'));
+fs.copyFileSync(path.join(root,'toss-app','src','search.js'),path.join(out,'search-core.js'));
 fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');

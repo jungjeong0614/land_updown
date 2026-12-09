@@ -22,12 +22,8 @@ export function tradeStats(tx,asOf,bought=''){
   if(!yearHigh||Number(t[1])>=Number(yearHigh[1]))yearHigh=t;
   if(!yearLow||Number(t[1])<=Number(yearLow[1]))yearLow=t;
  }
- const endMonth=Math.floor(endDay/100),prev=previousMonth(endMonth);
- const current=trades.filter(t=>Math.floor(t[0]/100)===endMonth),previous=trades.filter(t=>Math.floor(t[0]/100)===prev);
- const monthMap=new Map();
- for(const t of trades){const month=Math.floor(t[0]/100);if(!monthMap.has(month))monthMap.set(month,[]);monthMap.get(month).push(Number(t[1]));}
- const series=[];let month=endMonth;for(let i=0;i<12;i++){const v=monthMap.get(month);series.unshift({month,price:v?median(v):null});month=previousMonth(month);}
- return {recent,peak,yearHigh,yearLow,monthCount:current.length,change:current.length&&previous.length?median(current.map(t=>Number(t[1])))-median(previous.map(t=>Number(t[1]))):null,series};
+ // Removed unused monthly chart and month-over-month metrics from the calculation path.
+ return {recent,peak,yearHigh,yearLow};
 }
 export function gain(price,purchase){return {amount:price-purchase,rate:(price/purchase-1)*100};}
 

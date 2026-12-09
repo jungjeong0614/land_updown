@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'personal-web.js'
       - 'toss-app/src/personal-data.js'
+      - 'data-loader.js'
+      - 'toss-app/src/search.js'
       - 'personal-web.css'
       - 'scripts/test-responsive-browser.cjs'
       - '.github/workflows/responsive-browser.yml'
