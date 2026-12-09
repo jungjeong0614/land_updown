@@ -2,6 +2,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {TDSMobileAITProvider} from '@toss/tds-mobile-ait';
 import {Button} from '@toss/tds-mobile';
+import {Storage} from '@apps-in-toss/web-framework';
 import {LandData} from './generated/land-data.js';
 import {approx} from './generated/area.js';
 import report from './generated/report.js';
@@ -51,11 +52,11 @@ function App(){
     if(id!==token.current)return;
     const results=rankRows(raw,LandData,approx,filter);
     setRows(results);setApplied({...filter,sizes:[...filter.sizes]});setMessage(results.length?'':'조건에 맞는 비교 거래가 없어요.');
-    if(collapseOnSuccess&&results.length)collapse();else if(!results.length)setExpanded(true);
+    if(collapseOnSuccess&&results.length){collapse();Storage.setItem('land_updown_search_v1',JSON.stringify(filter)).catch(()=>{});}else if(!results.length)setExpanded(true);
    }catch(e){if(id===token.current){setExpanded(true);setMessage(e.message||'데이터를 읽지 못했어요. 다시 시도해 주세요.');}}
    finally{if(id===token.current)setBusy(false);}
  }
- useEffect(()=>{run(initial,false);return()=>{token.current++}},[]);
+ useEffect(()=>{let active=true;Storage.getItem('land_updown_search_v1').then(raw=>{let saved=null;try{saved=JSON.parse(raw||'null');}catch{}const valid=saved&&LandData.years[saved.province]?.includes(saved.year)&&Number.isInteger(saved.month)&&saved.month>=1&&saved.month<=12&&typeof saved.lo==='string'&&saved.lo.trim()&&Number.isFinite(+saved.lo)&&+saved.lo>=0&&typeof saved.hi==='string'&&(saved.hi===''||Number.isFinite(+saved.hi)&&+saved.hi>+saved.lo)&&Array.isArray(saved.sizes)&&saved.sizes.length&&saved.sizes.every(s=>sizeOptions.some(([id])=>id===s))&&typeof saved.q==='string'&&typeof saved.region==='string'&&(!saved.region||LandData.districtsFor(saved.province).some(d=>d.key===saved.region));if(!active)return;const f=valid?{...initial,...saved}:initial;setF(f);run(f,false);}).catch(()=>{if(active)run(initial,false);});return()=>{active=false;token.current++}},[]);
  const displayed=view==='complex'?byComplex(rows):rows;
  return <main><nav aria-label="주요 메뉴">{[['search','상승률 검색'],['home','내 아파트'],['favorites','관심 아파트'],['market','시장 동향']].map(([id,label])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>goTab(id)}>{label}</button>)}</nav>
  {tab==='search'?<><header className="search-header"><p><strong>내가 매수한, 혹은 고민했던 아파트는 올해 가격이 얼마나 올랐을까?</strong></p><p>*매일 오전 6시 갱신</p><details className="site-settings"><summary>이용 안내 · 개인정보 및 문의</summary><button type="button" className="guide-link" onClick={()=>goTab('guide')}>이용 안내 보기</button><p>실거래 자료 기준 · {dataDate}</p></details></header>

@@ -59,7 +59,7 @@ async function collect(period){
     campaigns:report(period,['sessionCampaignName'],['sessions','totalUsers'],{orderBys:sort('sessions'),limit:'30'}),
     devices:report(period,['deviceCategory'],['totalUsers','sessions'],{orderBys:sort('totalUsers')}),
     events:report(period,['eventName'],evMetrics,{orderBys:sort('eventCount'),limit:'100'}),
-    personalEvents:report(period,['eventName'],evMetrics,{dimensionFilter:{filter:{fieldName:'eventName',inListFilter:{values:["favorite_view","favorite_add","favorite_remove","my_home_view","my_home_add","my_home_edit","my_home_remove","peer_comparison_view","peer_filter_change","peer_more_view","peer_naver_click","favorite_naver_click","search_my_home_click"],caseSensitive:true}}},orderBys:sort('eventCount')}),
+    personalEvents:report(period,['eventName'],evMetrics,{dimensionFilter:{filter:{fieldName:'eventName',inListFilter:{values:["favorite_view","favorite_add","favorite_remove","my_home_view","my_home_add","my_home_edit","my_home_remove","peer_comparison_view","peer_filter_change","peer_more_view","peer_naver_click","favorite_naver_click","search_my_home_click","search_filter_expand","peer_expand","peer_higher_expand","peer_all_view","favorite_sort"],caseSensitive:true}}},orderBys:sort('eventCount')}),
     searches:byEvent([], 'search'),
     naverClicks:byEvent([], 'click_naver_land'),
     apartments:byEvent(['customEvent:province','customEvent:region','customEvent:neighborhood','customEvent:apartment_name'],'click_naver_land'),

@@ -184,3 +184,5 @@ dl dd{font-variant-numeric:tabular-nums}
 .search-home-dialog{width:min(400px,calc(100% - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);padding:12px;margin:auto;border:1px solid #d1d6db;border-radius:14px;background:#fff;color:#191f28;overflow:auto}
 .search-home-dialog::backdrop{background:#191f2870}.search-home-dialog .personal-box{margin:0;border:0;padding:4px}
 @media(max-width:360px){.result-registration{gap:2px}.result-registration .favorite-star,.home-icon{width:28px;min-width:28px}}
+
+.peer-all-row,.pw-all-row{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #e5e8eb;padding:8px 2px;font-size:12px;overflow-wrap:anywhere}.peer-all-row>span{flex:1;min-width:0}.peer-all-row>b{flex:none}.favorite-sort{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:12px}.favorite-sort select{max-width:150px}
