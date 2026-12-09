@@ -186,3 +186,5 @@ dl dd{font-variant-numeric:tabular-nums}
 @media(max-width:360px){.result-registration{gap:2px}.result-registration .favorite-star,.home-icon{width:28px;min-width:28px}}
 
 .peer-all-row,.pw-all-row{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #e5e8eb;padding:8px 2px;font-size:12px;overflow-wrap:anywhere}.peer-all-row>span{flex:1;min-width:0}.peer-all-row>b{flex:none}.favorite-sort{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:12px}.favorite-sort select{max-width:150px}
+
+.peer-higher-fixed{min-width:0;margin-top:10px}.peer-higher-fixed>h4{font-size:14px;margin:8px 0;font-weight:600;overflow-wrap:anywhere}
