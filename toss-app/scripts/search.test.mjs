@@ -25,3 +25,12 @@ test('peer uses search matcher, exclusive upper price, next-month peak and own a
 });
 
 test('saved home and favorites from old versions survive data refresh and peer comparison',()=>{const x=fromRaw(raw[0],()=>24);const saved={favorites:[x],home:[{...x,purchase:94000,bought:'2025-09-01'},{...x,j:'2',purchase:93000}]};const str=JSON.stringify(saved);const before=parseSaved(str);tradeStats(raw[0][5],20261207);assert.deepEqual(parseSaved(str),before);assert.deepEqual(before,saved);});
+
+test('rolling year uses individual broker transaction extrema, not monthly medians; excludes anniversary and future trades',()=>{
+ const rows=[[20251207,1000,3,1],[20251208,90000,3,1],[20260101,180000,3,1],[20260101,120000,3,1],[20261001,140000,3,1],[20261107,156500,3,1],[20261108,999999,3,0],[20261208,999999,3,1]];
+ const before=JSON.stringify(rows),v=tradeStats(rows,20261207);
+ assert.deepEqual(v.yearHigh,[20260101,180000,3,1]);assert.deepEqual(v.yearLow,[20251208,90000,3,1]);assert.deepEqual(v.recent,[20261107,156500]);assert.equal(JSON.stringify(rows),before);
+ const stale=tradeStats([[20241101,100000,3,1]],20261207);assert.equal(stale.yearHigh,null);assert.equal(stale.yearLow,null);assert.deepEqual(stale.recent,[20241101,100000]);
+ const leap=tradeStats([[20230228,80000,3,1],[20230301,90000,3,1],[20240229,100000,3,1]],20240229);assert.equal(leap.yearLow[0],20230301);assert.equal(leap.yearHigh[0],20240229);
+ const tied=tradeStats([[20260101,100000,3,1],[20261201,100000,3,1]],20261207);assert.equal(tied.yearHigh[0],20261201);assert.equal(tied.yearLow[0],20261201);
+});

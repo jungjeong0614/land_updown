@@ -1,4 +1,4 @@
-import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers} from './personal-data.js?v=peak-1';
+import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers} from './personal-data.js?v=year-range-1';
 const $=id=>document.getElementById(id), root=$('personal-web'), search=$('search'), bridge=window.landWebBridge;
 const STORE='land_updown_web_personal_v1', cap=30, ld=LandData, approx=bridge.approx;
 let data={favorites:[],home:[]},storageError='',tab='search',generation=0,editing=null,picking=false,peerOptions=new Map(),peerLimits=new Map(),peerCache=new Map(),statsCache=new Map(),peerSeen=new Set(),snapshotVersion='';
@@ -72,7 +72,7 @@ function peerPanel(a,v,container,session){
 function card(a,v,box,session){
  if(!v){box.append(para('해당 기간의 비교 가능한 중개 거래가 없어요.'));return;}
  if(tab==='home'){const g=gain(v.recent[1],a.purchase);box.append(para('최근 실거래 기준 예상 가격 차이'),el('strong',signed(g.amount)+' ('+pct(g.rate)+')',g.amount>=0?'pw-gain pw-up':'pw-gain pw-down'));const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('내 매수가',fmt(a.purchase)),metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('매수 후 최고가',fmt(v.peak[1]),date(v.peak[0])));box.append(metrics);peerPanel(a,v,box,session);}
- else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('기준월 거래',v.monthCount+'건'),metric('전월 중위가 대비',v.change===null?'비교 불가':signed(v.change)));box.append(metrics);}
+ else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('최근 1년 최고가',v.yearHigh?fmt(v.yearHigh[1]):'거래 없음',v.yearHigh?date(v.yearHigh[0]):''),metric('최근 1년 최저가',v.yearLow?fmt(v.yearLow[1]):'거래 없음',v.yearLow?date(v.yearLow[0]):''));box.append(metrics);}
 }
 async function render(){
  if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading);
