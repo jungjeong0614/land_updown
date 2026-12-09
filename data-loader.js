@@ -51,10 +51,13 @@ const baseCities=p=>p==='seoul'?["강남구","강동구","강북구","강서구"
 const cities=p=>[...new Set([...baseCities(p),...(live?.partitions.filter(f=>f.province===p).map(f=>f.city)||[])])].sort((a,b)=>a.localeCompare(b,'ko'));
 const cityKey=(p,g)=>p+':'+g.split(' ')[0];
 function districtsFor(p){return provinces(p).flatMap(pr=>cities(pr).map(city=>({key:pr+':'+city,label:(p==='all'?labels[pr]+' ':'')+city})))}
+let historyShards=false;
+function setHistoryShards(enabled){historyShards=enabled===true;}
+const shardPath=(cohort,city)=>'data/v3/seoul-'+cohort+'-'+String(baseCities('seoul').indexOf(city)).padStart(2,'0')+'.b64';
 const legacy=(prefix,n)=>Array.from({length:n},(_,i)=>'data/'+prefix+String(i).padStart(2,'0')+'.js');
 function plan(p,year,month,selected){const paths=[],replaced=new Set();for(const pr of provinces(p)){const cs=cities(pr).filter(c=>!selected.size||selected.has(pr+':'+c));if(!cs.length)continue;
 const overlays=(live?.partitions||[]).filter(f=>f.province===pr&&cs.includes(f.city)&&f.month>=year*100+1);
-if(pr==='seoul'){if(year===2025&&month===9&&!overlays.length){paths.push({p:pr,path:'data/v2/seoul-default-202509-int.json',type:'json'});}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
+if(pr==='seoul'){if(year===2025&&month===9&&!overlays.length){paths.push({p:pr,path:'data/v2/seoul-default-202509-int.json',type:'json'});}else if(historyShards&&selected.size&&cs.length<=8&&cs.every(c=>baseCities('seoul').includes(c))){for(const c of cs){paths.push({p:pr,path:shardPath('recent',c),type:'gzip'});if(year<=2024)paths.push({p:pr,path:shardPath('older',c),type:'gzip'});}}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
 for(const [y,group] of Object.entries(manifest[pr]||{})){if(+y<year)continue;for(const c of cs){if(group[c])paths.push({p:pr,path:group[c].path,type:'gzip',trades:group[c].trades,bytes:group[c].bytes})}}
 for(const f of overlays){paths.push({...f,p:pr,type:'live'});replaced.add(partitionKey(pr,f.city,f.month));}
 }return {paths,replaced,selected:new Set(selected),key:JSON.stringify([paths.map(x=>[x.path,x.city||'',x.sha256||'']),[...selected].sort()])}}
@@ -109,5 +112,5 @@ const futureCache=new WeakMap();
 function lowerBound(tx,date){let l=0,r=tx.length;while(l<r){const m=(l+r)>>>1;if(tx[m][0]<date)l=m+1;else r=m}return l}
 function matchTrades(tx,start,end,lo,hi,broker){const a=lowerBound(tx,start),b=lowerBound(tx,end);if(a===b||b===tx.length)return null;let base=null;for(let i=a;i<b;i++){const t=tx[i];if(broker&&!t[3]||t[1]<lo||t[1]>=hi)continue;if(!base||t[1]<base[1])base=t}if(!base)return null;let hit=futureCache.get(tx);if(!hit||hit.end!==end||hit.broker!==broker){let peak=null,recent=null;for(let i=b;i<tx.length;i++){const t=tx[i];if(broker&&!t[3])continue;recent=t;if(!peak||t[1]>peak[1])peak=t}hit={end,broker,peak,recent};futureCache.set(tx,hit)}return hit.peak?[base,hit.peak,hit.recent]:null}
 function inventory(){return Object.keys(labels).map(p=>({province:p,label:labels[p],years:years[p].map(y=>{const entries=Object.values(manifest[p]?.[y]||{});return {year:y,trades:p==='seoul'?null:entries.reduce((n,x)=>n+x.trades,0),files:p==='seoul'?null:entries.length}})}))}
-return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate,dataDateLabel,cacheStats};
+return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate,dataDateLabel,cacheStats,setHistoryShards};
 })();

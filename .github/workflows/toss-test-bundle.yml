@@ -4,6 +4,9 @@ on:
     branches: [dev]
     paths:
       - 'toss-app/**'
+      - 'data-loader.js'
+      - 'scripts/build-seoul-shards.cjs'
+      - 'index.html'
       - '.github/workflows/toss-test-bundle.yml'
 permissions:
   contents: read

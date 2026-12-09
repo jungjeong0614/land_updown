@@ -11,6 +11,7 @@ on:
       - 'toss-app/src/search.js'
       - 'scripts/test-live-loader.cjs'
       - 'scripts/export-public.cjs'
+      - 'scripts/build-seoul-shards.cjs'
       - 'scripts/test-web-personal.cjs'
       - 'api/live-data.js'
       - 'scripts/test-live-api.cjs'

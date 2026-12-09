@@ -8,6 +8,7 @@ on:
       - 'personal-web.js'
       - 'toss-app/src/personal-data.js'
       - 'data-loader.js'
+      - 'scripts/build-seoul-shards.cjs'
       - 'toss-app/src/search.js'
       - 'personal-web.css'
       - 'scripts/test-responsive-browser.cjs'
