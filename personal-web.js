@@ -1,4 +1,4 @@
-import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers} from './personal-data.js?v=peak-1';
+import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers} from './personal-data.js?v=year-range-1';
 const $=id=>document.getElementById(id), root=$('personal-web'), search=$('search'), bridge=window.landWebBridge;
 const STORE='land_updown_web_personal_v1', cap=30, ld=LandData, approx=bridge.approx;
 let data={favorites:[],home:[]},storageError='',tab='search',generation=0,editing=null,picking=false,peerOptions=new Map(),peerLimits=new Map(),peerCache=new Map(),statsCache=new Map(),peerSeen=new Set(),snapshotVersion='';
@@ -53,12 +53,6 @@ function homeForm(container,a){
  const go=button('저장하기',()=>{const p=purchaseAmount(price.value);if(p===null||!purchaseMonthBounds(bought.value)||bought.value>bought.max){msg.textContent='매수가와 올바른 계약일을 입력해 주세요.';return;}const exists=has('home',a);if(!exists&&data.home.length>=cap){msg.textContent='최대 30개까지 등록할 수 있어요.';return;}if(save({...data,home:[...data.home.filter(x=>key(x)!==key(a)),{...apartmentIdentity(a),purchase:p,bought:bought.value}]},exists?'my_home_edit':'my_home_add')){editing=null;clearCaches();render();}else msg.textContent=storageError;});
  const form=el('div',undefined,'pw-controls');form.append(field('내 매수가 (억 원)',price),field('매수 계약일',bought),go);box.append(form,msg,para('매수 계약월은 유사 가격대 비교에 필요해요.'));container.append(box);
 }
-function trend(series){
- const box=el('figure',undefined,'pw-trend');box.append(el('figcaption','최근 12개월 월별 실거래 중위가 · 거래 없는 달 제외'));const vals=series.filter(x=>x.price!==null).map(x=>x.price);if(!vals.length)return box;
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 340 110');svg.setAttribute('role','img');svg.setAttribute('aria-label','월별 거래 중위가');const min=Math.min(...vals),max=Math.max(...vals),y=p=>85-(max===min?35:65*(p-min)/(max-min)),x=i=>22+27*i;
- const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n;};
- [20,50,85].forEach(v=>add('line',{x1:22,x2:319,y1:v,y2:v,stroke:'#dce3eb'}));series.forEach((v,i)=>{if(v.price===null)return;if(i&&series[i-1].price!==null)add('line',{x1:x(i-1),x2:x(i),y1:y(series[i-1].price),y2:y(v.price),stroke:'#3182f6','stroke-width':2});add('circle',{cx:x(i),cy:y(v.price),r:3,fill:'#3182f6'});});[0,5,11].forEach(i=>add('text',{x:x(i),y:105,'font-size':10,'text-anchor':'middle'},String(series[i].month).slice(2,4)+'.'+String(series[i].month).slice(4)));box.append(svg,para('최저 '+fmt(min)+' · 최고 '+fmt(max)));return box;
-}
 function peerPanel(a,v,container,session){
  const id=key(a),bounds=purchaseMonthBounds(a.bought),opts=peerOptions.get(id)||peerDefaults,box=el('div',undefined,'pw-peer');box.append(title('비슷한 가격에 더 많이 오른 아파트'));
  container.append(box);if(!bounds||!v||v.recent[0]<bounds.end||bounds.year<Math.min(...ld.years[a.pr])){box.append(para('매수 계약월과 다음 달 이후 중개 거래가 확인되면 비교할 수 있어요.'));return;}
@@ -78,16 +72,16 @@ function peerPanel(a,v,container,session){
 function card(a,v,box,session){
  if(!v){box.append(para('해당 기간의 비교 가능한 중개 거래가 없어요.'));return;}
  if(tab==='home'){const g=gain(v.recent[1],a.purchase);box.append(para('최근 실거래 기준 예상 가격 차이'),el('strong',signed(g.amount)+' ('+pct(g.rate)+')',g.amount>=0?'pw-gain pw-up':'pw-gain pw-down'));const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('내 매수가',fmt(a.purchase)),metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('매수 후 최고가',fmt(v.peak[1]),date(v.peak[0])));box.append(metrics);peerPanel(a,v,box,session);}
- else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('기준월 거래',v.monthCount+'건'),metric('전월 중위가 대비',v.change===null?'비교 불가':signed(v.change)));box.append(metrics,trend(v.series));}
+ else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('최근 1년 최고가',v.yearHigh?fmt(v.yearHigh[1]):'거래 없음',v.yearHigh?date(v.yearHigh[0]):''),metric('최근 1년 최저가',v.yearLow?fmt(v.yearLow[1]):'거래 없음',v.yearLow?date(v.yearLow[0]):''));box.append(metrics);}
 }
 async function render(){
- if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading);if(kind!=='home')root.append(para('관심 단지의 최근 거래와 가격 변화를 모아 보세요.'));
- const status=para('자료 확인 중…');root.append(status);if(storageError)root.append(para(storageError));if(picking)picker(root);if(editing)homeForm(root,editing);
- if(!data[kind].length&&!picking&&!editing)root.append(para('등록한 아파트가 없어요. 아파트 추가 버튼으로 등록해 주세요.'));
+ if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading);
+ const status=para('');status.hidden=true;status.setAttribute('role','status');root.append(status);if(storageError)root.append(para(storageError));if(picking)picker(root);if(editing)homeForm(root,editing);
+
  if(data[kind].length)root.append(button('거래 다시 확인',()=>{clearCaches();ld.refreshLive(true).then(render);}));
  const pending=[];for(const a of data[kind]){const box=el('article',undefined,'pw-box'),h=el('div',undefined,'pw-heading');h.append(title(a.n));const actions=el('div',undefined,'pw-actions');if(kind==='home')actions.append(button('수정',()=>{picking=false;editing=a;render();root.scrollIntoView({block:'start'});}));actions.append(button('삭제',()=>{if(!confirm('등록 정보를 삭제할까요?'))return;if(save({...data,[kind]:data[kind].filter(x=>key(x)!==key(a))},kind==='home'?'my_home_remove':'favorite_remove')){clearCaches();updateStars();render();}else alert(storageError);}));h.append(actions);box.append(h,para(place(a)));if(kind==='home')box.append(para('매수 계약일 '+(a.bought||'미입력')));const body=el('div');body.append(para('거래 조회 중…'));box.append(body);root.append(box);pending.push([a,body]);}
- root.append(para('직거래 제외 · 동일 일자 복수 거래는 중위가 · 등록 정보는 이 브라우저에만 저장됩니다. 표시 가격은 실제 매물가나 순수익률이 아닙니다.'));
- await ld.refreshLive();if(session!==generation)return;const nextVersion=ld.liveInfo().manifest?.collected_at||'bundled';if(nextVersion!==snapshotVersion){clearCaches();snapshotVersion=nextVersion;}status.textContent='실거래 자료 기준 · '+ld.dataDateLabel('2026.12.02');const groups=new Map();for(const [a,b] of pending){const k=ld.cityKey(a.pr,a.g);if(!groups.has(k))groups.set(k,[]);groups.get(k).push([a,b]);}
+
+ await ld.refreshLive();if(session!==generation)return;const nextVersion=ld.liveInfo().manifest?.collected_at||'bundled';if(nextVersion!==snapshotVersion){clearCaches();snapshotVersion=nextVersion;}if(data[kind].length&&ld.liveInfo().state!=='published'){status.hidden=false;status.textContent='최신 자료 확인 실패 · '+ld.dataDateLabel('2026.12.02');}const groups=new Map();for(const [a,b] of pending){const k=ld.cityKey(a.pr,a.g);if(!groups.has(k))groups.set(k,[]);groups.get(k).push([a,b]);}
  for(const group of groups.values()){if(session!==generation)return;try{const k=ld.cityKey(group[0][0].pr,group[0][0].g);let rows=statsCache.get(k);if(!rows){const raw=await loadDistrict(group[0][0],()=>session===generation);if(!raw||session!==generation)return;rows=new Map(raw.map(r=>[key(fromRaw(r,approx)),r[5]]));statsCache.set(k,rows);}for(const [a,b] of group){const tx=rows.get(key(a));b.replaceChildren();card(a,tx?tradeStats(tx,asOf(),kind==='home'?a.bought:''):null,b,session);}}catch{if(session===generation)for(const [,b] of group)b.replaceChildren(para('거래 조회에 실패했어요.'),button('다시 시도',render));}}
 }
 syncTab();
