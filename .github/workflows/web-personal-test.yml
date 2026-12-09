@@ -26,6 +26,9 @@ on:
       - 'scripts/test-live-api.cjs'
       - 'vercel.json'
       - 'admin-analytics.js'
+      - 'admin.html'
+      - 'release-history.json'
+      - 'scripts/render-release-history.cjs'
       - 'api/admin/analytics.js'
       - '.github/workflows/web-personal-test.yml'
 permissions:

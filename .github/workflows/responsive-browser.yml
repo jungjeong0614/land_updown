@@ -5,6 +5,10 @@ on:
     paths:
       - 'layout-fixes.css'
       - 'index.html'
+      - 'admin.html'
+      - 'admin-analytics.js'
+      - 'release-history.json'
+      - 'scripts/render-release-history.cjs'
       - 'search-web.js'
       - 'search-web.css'
       - 'personal-web.js'

@@ -9,12 +9,12 @@ const label=v=>labels[v]|| (v==='(not set)'?'미설정':v)||'미설정';
 const eventLabel=v=>label(v);
 const node=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=String(t);if(cls)n.className=cls;return n};
 let seq=0,loaded=false,tab='analytics';
-const tabA=$('tab-analytics'),tabF=$('tab-feedback'),tabU=$('tab-utm'),tabD=$('tab-data'),panel=$('analytics-panel'),feedback=$('feedback-panel'),utm=$('utm-panel'),dataPanel=$('data-panel'),dash=$('dashboard');
+const tabA=$('tab-analytics'),tabF=$('tab-feedback'),tabU=$('tab-utm'),tabD=$('tab-data'),tabV=$('tab-versions'),versions=$('versions-panel'),panel=$('analytics-panel'),feedback=$('feedback-panel'),utm=$('utm-panel'),dataPanel=$('data-panel'),dash=$('dashboard');
 function setTab(t){
   tab=t;
   tabA.setAttribute('aria-pressed',String(t==='analytics'));
   tabF.setAttribute('aria-pressed',String(t==='feedback'));
-  tabU.setAttribute('aria-pressed',String(t==='utm'));tabD.setAttribute('aria-pressed',String(t==='data'));dataPanel.hidden=t!=='data';
+  tabU.setAttribute('aria-pressed',String(t==='utm'));tabD.setAttribute('aria-pressed',String(t==='data'));dataPanel.hidden=t!=='data';tabV.setAttribute('aria-pressed',String(t==='versions'));versions.hidden=t!=='versions';
   panel.hidden=t!=='analytics';feedback.hidden=t!=='feedback';utm.hidden=t!=='utm';
   if(t==='analytics'&&!loaded&&!dash.hidden)load();
 }
@@ -94,7 +94,7 @@ async function load(){
   }catch{if(id===seq&&!dash.hidden)status('통계 조회 실패. 잠시 후 다시 시도해주세요.')}
   finally{if(id===seq)$('a-refresh').disabled=false}
 }
-tabA.onclick=()=>setTab('analytics');tabF.onclick=()=>setTab('feedback');tabU.onclick=()=>setTab('utm');tabD.onclick=()=>setTab('data');
+tabA.onclick=()=>setTab('analytics');tabF.onclick=()=>setTab('feedback');tabU.onclick=()=>setTab('utm');tabD.onclick=()=>setTab('data');tabV.onclick=()=>setTab('versions');
 $('a-period').onchange=load;$('a-refresh').onclick=load;
 new MutationObserver(()=>{
   if(dash.hidden){seq++;loaded=false;$('analytics-results').hidden=true;$('a-kpis').replaceChildren();for(const id of ['a-chart','a-channels','a-campaigns','a-devices','a-regions','a-apartments','a-prices','a-areas','a-months','a-views','a-events','a-personal'])$(id).replaceChildren();status('');$('a-refresh').disabled=false;tab='analytics';}

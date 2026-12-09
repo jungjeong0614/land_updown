@@ -15,6 +15,7 @@ fs.copyFileSync(path.join(root,'toss-app','src','search.js'),path.join(out,'sear
 for(const f of ['buy-core.js','buy-ui.js','buy-ui.css','market-live-core.js'])fs.copyFileSync(path.join(root,'toss-app','src',f),path.join(out,f));
 fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
 require('./build-seoul-shards.cjs').buildSeoulShards(root,out);
+require('./render-release-history.cjs').renderReleaseHistory(root,out);
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');
 for(const privatePath of ['db','lib','scripts','api','vercel.json','.git'])if(fs.existsSync(path.join(out,privatePath)))throw Error('Unexpected private path '+privatePath);
