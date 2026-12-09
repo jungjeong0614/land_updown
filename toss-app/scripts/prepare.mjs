@@ -13,6 +13,11 @@ const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const approx=original.match(/const approx=[^\n]+/)?.[0];
 if(!approx)throw Error('Area calculation missing');
 fs.writeFileSync(path.join(generated,'area.js'),approx+'\nexport { approx };\n');
+// Reuse the reviewed registry and the existing web HTTPS search fallback.
+const registry=fs.readFileSync(path.join(root,'naver-complex-registry.js'),'utf8');
+const searchLink=original.match(/function naverSearchLink\(x\)\{[^\n]+\}/)?.[0];
+if(!searchLink||!registry.includes('const NaverComplexRegistry='))throw Error('Naver resolver missing');
+fs.writeFileSync(path.join(generated,'naver.js'),registry+'\n'+searchLink+'\nexport function naverLink(a){const x={province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j};return NaverComplexRegistry.urlFor(x)||naverSearchLink(x);}\n');
 const report=fs.readFileSync(path.join(root,'market.html'),'utf8');
 const start=report.indexOf('<section class="market-summary">'),end=report.indexOf('<footer>',start);
 if(start<0||end<0)throw Error('Missing report content');

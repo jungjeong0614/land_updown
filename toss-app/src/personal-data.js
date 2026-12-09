@@ -4,7 +4,8 @@ export function fromRaw(row,approx){const [g,d,n,a,j,,pr]=row;return apartmentId
 export function previousMonth(yyyymm){const y=Math.floor(yyyymm/100),m=yyyymm%100;return m===1?(y-1)*100+12:y*100+m-1;}
 export function purchaseAmount(value){const n=Number(value);if(!String(value).trim()||!Number.isFinite(n)||n<=0||n>100000)return null;return Math.round(n*10000)||null;}
 export function validIdentity(x){return x&&['seoul','gyeonggi','incheon'].includes(x.pr)&&['g','d','n','j'].every(k=>typeof x[k]==='string')&&Number.isFinite(x.a)&&x.a>0&&Number.isFinite(x.p);}
-export function parseSaved(raw){if(raw==null||raw==='')return {favorites:[],home:[]};const x=JSON.parse(raw);if(!x||!Array.isArray(x.favorites)||!Array.isArray(x.home))throw Error('저장 자료 형식 오류');return {favorites:x.favorites.filter(validIdentity),home:x.home.filter(a=>validIdentity(a)&&Number.isFinite(a.purchase)&&a.purchase>0&&(!a.bought||/^\d{4}-\d{2}-\d{2}$/.test(a.bought)))};}
+export function parseSaved(raw){if(raw==null||raw==='')return {favorites:[],home:[]};const x=JSON.parse(raw);if(!x||!Array.isArray(x.favorites)||!Array.isArray(x.home))throw Error('저장 자료 형식 오류');if(!x.favorites.every(validIdentity)||!x.home.every(a=>validIdentity(a)&&Number.isFinite(a.purchase)&&a.purchase>0&&(!a.bought||/^\d{4}-\d{2}-\d{2}$/.test(a.bought))))throw Error('저장 자료 형식 오류');return x;}
+export function upsertHome(saved,a,purchase,bought){const k=apartmentKey(a),old=saved.home.find(x=>apartmentKey(x)===k),next={...old,...apartmentIdentity(a),purchase,bought};return {...saved,home:old?saved.home.map(x=>apartmentKey(x)===k?next:x):[...saved.home,next]};}
 const median=values=>{const a=[...values].sort((a,b)=>a-b),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 export function tradeStats(tx,asOf,bought=''){
  const cutoff=bought?Number(bought.replace(/-/g,'')):0;
