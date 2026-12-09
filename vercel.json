@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "dev": false,
-      "molit-data": false
+      "molit-data": false,
+      "dev-web-20261209-11": false
     }
   },
   "rewrites": [

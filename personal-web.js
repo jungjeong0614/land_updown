@@ -1,11 +1,11 @@
-import {mountBuy} from './buy-ui.js?v=2';
+import {mountBuy} from './buy-ui-web.js?v=20261209-11';
 import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers,upsertHome,sortFavorites} from './personal-data.js?v=ui-2';
 const $=id=>document.getElementById(id), root=$('personal-web'), search=$('search'), bridge=window.landWebBridge;
 const STORE='land_updown_web_personal_v1', cap=30, ld=LandData, approx=bridge.approx;
 let data={favorites:[],home:[]},storageError='',tab='search',generation=0,editing=null,picking=false,peerOptions=new Map(),peerLimits=new Map(),peerCache=new Map(),statsCache=new Map(),peerSeen=new Set(),snapshotVersion='';
 let disposeBuy=null,buyEntry=null;const allOpen=new Set();let favoriteSort='added';try{const s=localStorage.getItem('land_updown_favorite_sort_v1');if(['added','name','recent','price'].includes(s))favoriteSort=s;}catch{}
 let savedRaw=null,storageReadable=false;try{savedRaw=localStorage.getItem(STORE);data=parseSaved(savedRaw);storageReadable=true;}catch{storageError='저장 정보를 읽지 못했어요. 브라우저 저장 설정을 확인해 주세요.';}
-const track=n=>window.landEvent?.(n);
+const track=(n,params)=>window.landEvent?.(n,params);
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'억';
 const signed=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 const pct=n=>(n>0?'+':'')+n.toFixed(1)+'%';

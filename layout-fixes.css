@@ -74,3 +74,47 @@ button,input,select,textarea{max-width:100%}
 
 /* Public web visual consistency; admin excluded. */
 body:has(.portal-nav){background:#f2f4f6;color:#191f28}main:has(.portal-nav) .panel,main:has(.portal-nav) .report-section,main:has(.portal-nav) .market-card{background:white;border-color:#e5e8eb;border-radius:16px}main:has(.portal-nav) .portal-nav a{min-height:44px;border-radius:10px}#search .toolbar>button,#search .contract-pair select,#search #q,#search .region-field summary{min-height:44px}#search #apply{min-height:48px}#search .view-tabs button{min-height:44px}#personal-web button:not(.buy-star){min-height:44px}
+
+/* Web release v2026.12.09.11 — no changes to Toss bundle. */
+body:has(.portal-nav){background:#f2f4f6}
+main:has(.portal-nav) .portal-nav a{border-color:#e5e8eb;box-shadow:none}
+#search #web-price-bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+#search #web-price-bands button{min-width:0;min-height:44px;border:1px solid #e5e8eb;border-radius:10px;background:#f2f4f6;color:#333d4b;padding:6px 3px;font-size:12px;word-break:keep-all}
+#search #web-price-bands button:first-child{grid-column:1/-1}
+#search #web-price-bands button[aria-pressed=true],#search .area-options label:has(input:checked){background:#173d61;color:#fff;border-color:#173d61}
+#search .area-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+#search .area-options label{min-height:44px;display:flex;justify-content:center;align-items:center;border:1px solid #e5e8eb;background:#f2f4f6;color:#333d4b;border-radius:10px;padding:6px 3px;font-size:12px;white-space:normal;word-break:keep-all;cursor:pointer}
+#search .area-options label:first-child{grid-column:1/-1;border-bottom:1px solid #e5e8eb}
+#search .area-options input{width:14px;min-width:14px;height:14px;accent-color:#3182f6}
+#search .web-band-note{color:#6b7684;line-height:1.45}
+#search .province-tabs button{min-height:44px}
+#search .view-tabs button[aria-pressed=true]{background:#173d61;color:white;border-color:#173d61}
+#search .result-status{border-top:8px solid #f2f4f6;padding-top:14px;margin-top:20px}
+#search #mobile-results{background:#f2f4f6;padding:4px 8px;border-radius:14px}
+#search #mobile-results .mobile-result{background:#fff;border-color:#e5e8eb;border-radius:14px}
+#search .mobile-metrics>div{background:#f2f4f6}
+#personal-web.personal-web{background:#f2f4f6;border:0;padding:12px}
+#personal-web .pw-box,#personal-web .buy-card,#personal-web .buy-selected,#personal-web .buy-favorite-picker{background:#fff;border:1px solid #e5e8eb;border-radius:16px}
+#personal-web .pw-metric,#personal-web .buy-metric{background:#f2f4f6;border-radius:10px}
+#personal-web .pw-controls input,#personal-web .pw-controls select,#personal-web .pw-controls button{height:44px;min-height:44px}
+#personal-web .buy-price-controls,#personal-web .buy-price-output,#personal-web .buy-content>.buy-form{padding:16px;background:#fff;border-radius:16px;border:1px solid #e5e8eb}
+#personal-web .buy-price-output:empty{display:none}
+#personal-web .buy-price-output{align-self:start}
+#personal-web .buy-price-summary{background:#f2f4f6;border-radius:12px;padding:12px;gap:8px}
+#personal-web .buy-price-summary>strong{font-size:19px;line-height:1.4}
+#personal-web .buy-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#personal-web .buy-summary-grid .buy-metric{background:#fff;padding:8px 3px}
+#personal-web .buy-summary-grid .buy-metric strong{font-size:14px}
+#personal-web .buy-rep-difference{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:12px;padding-top:8px;border-top:1px solid #e5e8eb}
+#personal-web .buy-rep-difference b{font-variant-numeric:tabular-nums}
+#personal-web .buy-picker:not(:empty){margin:8px 0 12px;padding:12px 0;border-top:1px solid #e5e8eb;border-bottom:1px solid #e5e8eb}
+#personal-web .buy-ui .buy-btn,#personal-web .buy-btn,#personal-web .buy-field input,#personal-web .buy-field select,#personal-web .buy-naver{min-height:44px;border-radius:10px}
+#personal-web .buy-tabs .buy-btn{min-height:48px;line-height:1.4;word-break:keep-all}
+#personal-web .buy-primary{min-height:48px}
+#personal-web .buy-naver{min-width:44px;color:#173d61;border-color:#e5e8eb}
+#personal-web .buy-history .buy-table table{table-layout:auto;min-width:100%}
+#personal-web .buy-history .buy-table th:first-child,#personal-web .buy-history .buy-table td:first-child{white-space:nowrap;word-break:normal;overflow-wrap:normal;width:1%;padding-left:8px;padding-right:8px}
+#personal-web .buy-history .buy-table th,#personal-web .buy-history .buy-table td{word-break:keep-all}
+main:has(.portal-nav) .market-summary{background:white;border:1px solid #e5e8eb;border-radius:16px}
+main:has(.portal-nav) .market-summary .market-card{background:#f2f4f6;border:0;border-radius:12px}
+@media(max-width:650px){#search #web-price-bands,#search .area-options{grid-template-columns:repeat(2,minmax(0,1fr))}#personal-web .buy-price-controls,#personal-web .buy-price-output,#personal-web .buy-content>.buy-form{padding:12px}#personal-web .buy-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#personal-web .buy-summary-grid .buy-metric:last-child{grid-column:1/-1}#personal-web .buy-history .buy-table th:first-child,#personal-web .buy-history .buy-table td:first-child{font-size:11px}}
