@@ -169,3 +169,5 @@ dl dd{font-variant-numeric:tabular-nums}
 .report-table{max-width:100%;min-width:0;overflow-x:auto}
 .bar-row{grid-template-columns:60px minmax(0,1fr) 50px}
 @media(max-width:360px){.panel .sizes{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .sizes label{font-size:11px}.apply-row{gap:6px}.inline-pair{gap:4px}.inline-pair>.field-title{width:36px}.result-name .favorite-star{min-width:28px}.personal-box{padding:9px}.peer-row dd,.saved-card dd{font-size:12px}.gain strong{font-size:22px}.watch-price strong{font-size:18px}}
+
+.search-header .site-settings{margin:5px 0 0;font-size:11px;color:#6b7684}.search-header .site-settings summary{cursor:pointer}.search-header .site-settings .guide-link{min-height:28px;padding:4px 0}.search-header p strong{color:inherit}
