@@ -13,8 +13,8 @@ export function tradeStats(tx,asOf,bought=''){
  const lastDay=trades.at(-1)[0],recent=[lastDay,median(trades.filter(t=>t[0]===lastDay).map(t=>Number(t[1])))];
  const peak=trades.reduce((a,b)=>Number(b[1])>Number(a[1])?b:a);
  // Rolling calendar year ending at the latest dataset contract date.
- const endDay=asOf||lastDay,year=Math.floor(endDay/10000)-1,month=Math.floor(endDay/100)%100;
- const anniversary=year*10000+month*100+Math.min(endDay%100,new Date(Date.UTC(year,month,0)).getUTCDate());
+ const endDay=asOf||lastDay,year=Math.floor(endDay/10000)-1,anniversaryMonth=Math.floor(endDay/100)%100;
+ const anniversary=year*10000+anniversaryMonth*100+Math.min(endDay%100,new Date(Date.UTC(year,anniversaryMonth,0)).getUTCDate());
  let yearHigh=null,yearLow=null;
  for(const t of trades){
   if(t[0]<=anniversary||t[0]>endDay)continue;
