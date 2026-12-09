@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "dev": false,
       "molit-data": false,
-      "dev-web-20261209-11": false
+      "dev-web-20261209-11": false,
+      "dev-web-20261209-12": false
     }
   },
   "rewrites": [

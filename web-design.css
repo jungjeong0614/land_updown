@@ -1,0 +1,71 @@
+/* Web-only visual release v2026.12.09.12. Existing controls and data remain intact. */
+body:has(.portal-nav){--wd-bg:#f3f5f8;--wd-white:#fff;--wd-ink:#191f28;--wd-muted:#6b7684;--wd-line:#e5e8eb;--wd-navy:#172f62;--wd-blue:#1554ed;--wd-soft:#eef3ff;background:var(--wd-bg);color:var(--wd-ink)}
+main:has(.portal-nav){max-width:1480px;padding:24px 22px}
+main:has(.portal-nav)>header{background:#fff;color:var(--wd-ink);border:1px solid var(--wd-line);border-radius:20px;padding:20px 24px;box-shadow:0 2px 8px #182b4d08}
+main:has(.portal-nav)>header small,main:has(.portal-nav)>header p{color:var(--wd-muted)!important}
+main:has(.portal-nav)>header h1{font-size:26px;line-height:1.4;letter-spacing:-.045em;margin:6px 0}
+main:has(.portal-nav)>header h1 .brand-accent{font-style:normal;color:var(--wd-blue)}
+main:has(.portal-nav)>header h1>span{color:#856000!important;font-size:11px!important}
+main:has(.portal-nav)>header p{font-size:13px;margin:8px 0}
+main:has(.portal-nav)>header .site-settings,main:has(.portal-nav)>header .site-settings a{color:var(--wd-muted)}
+main:has(.portal-nav)>header #feedback-open{color:var(--wd-navy)!important;background:#f4f6fa!important;border-color:var(--wd-line)!important;min-height:36px;padding:6px 10px!important}
+main:has(.portal-nav) .portal-nav{background:#fff;border:1px solid var(--wd-line);border-radius:16px;padding:6px;gap:6px;margin:12px 0}
+main:has(.portal-nav) .portal-nav a{border:0;background:transparent;color:#4e5968;border-radius:10px;font-weight:700;min-height:44px}
+main:has(.portal-nav) .portal-nav a[aria-current=page]{background:var(--wd-navy);color:#fff}
+#search.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0;background:transparent;border:0}
+#search[hidden]{display:none!important}
+#search .search-filter-card,#search .search-result-card{background:#fff;border:1px solid var(--wd-line);border-radius:20px;padding:18px;min-width:0;max-width:100%;align-self:start}
+#search .search-result-title h2{font-size:19px;margin:0 0 14px;letter-spacing:-.035em}
+#search .search-condition-head h2{letter-spacing:-.035em}
+#search .controls label,#search .price-label{font-size:12px;color:#4e5968;font-weight:600}
+#search .controls input:not([type=range]):not([type=checkbox]),#search select,#search .region-field summary{border-color:var(--wd-line);border-radius:10px;background:#f9fafb;color:var(--wd-ink);min-height:44px}
+#search .province-tabs button,#search #web-price-bands button,#search .area-options label{border:1px solid var(--wd-line);background:#f7f8fa;border-radius:9px;color:#333d4b;min-height:40px;line-height:1.35;font-weight:600}
+#search .province-tabs button[aria-pressed=true],#search #web-price-bands button[aria-pressed=true],#search .area-options label:has(input:checked){background:var(--wd-navy);color:#fff;border-color:var(--wd-navy)}
+#search .area-options label:has(input:indeterminate){background:var(--wd-soft);color:var(--wd-navy)}
+#search #web-price-bands,#search .area-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#search #web-price-bands button:first-child,#search .area-options label:first-child{grid-column:auto}
+#search .price-display strong{color:var(--wd-blue);font-size:16px}
+#search .dual-price .price-fill{background:var(--wd-blue)}
+#search .dual-price input[type=range]::-webkit-slider-thumb{border-color:var(--wd-blue)}
+#search .dual-price input[type=range]::-moz-range-thumb{border-color:var(--wd-blue)}
+#search #apply{background:var(--wd-blue);border-color:var(--wd-blue);color:#fff;border-radius:11px;flex:1;font-size:14px;min-height:48px}
+#search #reset,#search #filter-toggle,#search #csv{background:#f4f6fa;border-color:var(--wd-line);color:var(--wd-navy);border-radius:10px}
+#search #reset{min-height:48px}
+#search .search-result-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:16px 10px;border-radius:14px;background:var(--wd-soft);margin-bottom:14px}
+#search .search-result-summary>div{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:center;border-right:1px solid #dce5f6}
+#search .search-result-summary>div:last-child{border:0}
+#search .search-result-summary small{font-size:11px;color:#4e5968;word-break:keep-all}
+#search .search-result-summary strong{font-size:19px;font-variant-numeric:tabular-nums;color:var(--wd-blue);overflow-wrap:anywhere;line-height:1.35}
+#search .result-status{border:0;padding:0;margin:0 0 10px}
+#search #status{color:var(--wd-muted)}
+#search .view-toolbar{margin:10px 0 0;padding:10px 0 0;border-color:var(--wd-line)}
+#search .view-tabs button{border:0;background:#f1f3f6;color:#4e5968;border-radius:10px;min-height:44px}
+#search .view-tabs button[aria-pressed=true]{background:var(--wd-navy);color:#fff}
+#search #desktop-results{border:1px solid var(--wd-line);border-radius:12px;max-height:70vh}
+#search #desktop-results th{background:#f2f4f6;color:#4e5968}
+#search #desktop-results td{border-color:var(--wd-line)}
+#search .up{color:#c92e3d}
+#search .mobile-result .up{background:#fff0f1;border-radius:8px;padding:6px 8px;font-weight:700}
+#search #mobile-results{background:transparent;padding:0}
+#search #mobile-results .mobile-result{padding:12px;border:1px solid var(--wd-line);border-radius:14px;margin:8px 0}
+#search .mobile-rank{color:var(--wd-navy);background:var(--wd-soft);border-radius:7px;min-width:24px;text-align:center;padding:3px}
+#search .mobile-metrics>div{background:#f5f7fa}
+#personal-web.personal-web{padding:0;background:transparent}
+#personal-web .pw-box,#personal-web .buy-card,#personal-web .buy-price-controls,#personal-web .buy-price-output,#personal-web .buy-content>.buy-form{background:#fff;border:1px solid var(--wd-line);border-radius:20px;padding:18px;box-shadow:0 2px 6px #182b4d06}
+#personal-web .pw-metric,#personal-web .buy-metric{background:#f5f7fa;border:0;border-radius:10px}
+#personal-web .pw-metric strong,#personal-web .buy-metric strong{letter-spacing:-.025em}
+#personal-web .pw-button,#personal-web .buy-btn{border-color:var(--wd-line);border-radius:10px}
+#personal-web .pw-controls .pw-button,#personal-web .buy-primary,#personal-web>.pw-heading>.pw-button{background:var(--wd-blue);color:#fff;border-color:var(--wd-blue)}
+#personal-web .buy-tabs button[aria-pressed=true]{background:var(--wd-navy);color:#fff}
+#personal-web .buy-price-summary,#personal-web .pw-rank{background:var(--wd-soft);border:0;border-radius:14px}
+#personal-web .buy-summary-grid .buy-metric{background:white}
+#personal-web .pw-compare,#personal-web .pw-higher{border-color:var(--wd-line);border-radius:12px}
+#personal-web .buy-naver,#personal-web .pw-naver-link{color:#08734d;border-color:var(--wd-line);background:#fff}
+main:has(.portal-nav) .market-summary,main:has(.portal-nav) .report-section{border:1px solid var(--wd-line);border-radius:20px;padding:20px;background:#fff}
+main:has(.portal-nav) .market-card{background:#f5f7fa;border:0;border-radius:12px}
+main:has(.portal-nav) .market-card strong{color:var(--wd-blue)}
+main:has(.portal-nav) .bar-track span{background:var(--wd-blue)}
+main:has(.portal-nav) .report-table th{background:#f2f4f6}
+@media(min-width:1100px){#search.panel{grid-template-columns:minmax(300px,340px) minmax(0,1fr)}#search .controls.filter-pair,#search .price-controls{grid-template-columns:minmax(0,1fr)}#search .price-controls{gap:16px}#search .search-filter-card{position:sticky;top:12px}#search .price-display{gap:4px}#search .price-display .check{margin-left:0}#search .search-result-card{min-height:450px}}
+@media(max-width:700px){main:has(.portal-nav){padding:12px}main:has(.portal-nav)>header{padding:16px}main:has(.portal-nav)>header h1{font-size:21px}main:has(.portal-nav) .portal-nav{gap:3px;padding:4px}main:has(.portal-nav) .portal-nav a{font-size:12px;padding:7px 2px;word-break:keep-all}#search.panel{gap:12px}#search .search-filter-card,#search .search-result-card{padding:14px;border-radius:16px}#search .search-result-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 6px}#search .search-result-summary>div:nth-child(2){border-right:0}#search .search-result-summary strong{font-size:18px}#personal-web .pw-box,#personal-web .buy-card,#personal-web .buy-price-controls,#personal-web .buy-price-output,#personal-web .buy-content>.buy-form{padding:12px;border-radius:16px}main:has(.portal-nav) .market-summary,main:has(.portal-nav) .report-section{padding:14px;border-radius:16px}}
+@media(max-width:360px){main:has(.portal-nav)>header h1{font-size:19px}main:has(.portal-nav) .portal-nav a{font-size:11px}#search #web-price-bands button,#search .area-options label{font-size:11px}#search .search-filter-card,#search .search-result-card{padding:10px}}
