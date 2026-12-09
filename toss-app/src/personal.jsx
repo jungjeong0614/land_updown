@@ -82,7 +82,7 @@ export function PersonalPage({kind,personal}){
  const title=home?'내 아파트':'관심 아파트';
  async function choose(x){if(home){setPicker(false);setEditing(x);}else if(await personal.toggleFavorite(x)){setPicker(false);}}
  return <section className="personal-page"><div className="personal-heading"><h2>{title} <small>{items.length}개</small></h2><button type="button" className="text-action" disabled={!personal.ready||personal.saving} onClick={()=>{setEditing(null);setPicker(v=>!v)}}>{picker?'닫기':'+ 아파트 추가'}</button></div>
- <p>{home?'매수가 대비 최근 실거래가 변화를 확인해 보세요.':'관심 단지의 최근 거래와 가격 변화를 모아 보세요.'}</p><p className="personal-date">실거래 자료 기준 · {dateLabel}</p>
+ {!home&&<p>관심 단지의 최근 거래와 가격 변화를 모아 보세요.</p>}<p className="personal-date">실거래 자료 기준 · {dateLabel}</p>
  {personal.error&&<p role="status" className="personal-error">{personal.error}</p>}{!personal.ready&&!personal.error&&<p role="status">저장 정보를 불러오는 중이에요.</p>}
  {picker&&<Picker kind={kind} personal={personal} onPick={choose} onClose={()=>setPicker(false)}/>}
  {editing&&<HomeForm key={apartmentKey(editing)} x={editing} personal={personal} onClose={()=>setEditing(null)}/>}

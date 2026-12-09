@@ -47,7 +47,7 @@ export function PeerComparison({home,stats,personal,defaultOpen,refresh,onEdit})
  {result.total>1&&!result.higher.length&&<p className="peer-empty">내 아파트보다 상승률이 높은 비교 대상이 없어요.</p>}
  {result.higher.slice(0,limit).map((a,i)=>{const saved=personal.data.favorites.some(x=>apartmentKey(x)===apartmentKey(a));return <article className="peer-row" key={apartmentKey(a)}><div className="peer-row-head"><small>{i+1}</small><strong>{a.n}</strong><b className="positive">{rate(a.rate)}</b><button type="button" className="favorite-star" aria-label={saved?'관심 아파트 삭제':'관심 아파트 등록'} aria-pressed={saved} disabled={!personal.ready||personal.saving} onClick={()=>personal.toggleFavorite(a)}>{saved?'★':'☆'}</button></div><p>{LandData.labels[a.pr]} {a.g} {a.d} · 전용 {a.a}㎡ · 약 {a.p}평</p><dl><div><dt>당시 거래가</dt><dd>{fmt(a.base[1])}</dd><small>{date(a.base[0])}</small></div><div><dt>이후 최고가</dt><dd>{fmt(a.peak[1])}</dd><small>{date(a.peak[0])}</small></div><div><dt>내 집 대비</dt><dd className="positive">+{a.diff.toFixed(1)}%p</dd></div></dl></article>})}
  {result.higher.length>limit&&<button type="button" className="peer-apply secondary" onClick={()=>setLimit(n=>n+30)}>더 보기 ({result.higher.length-limit}개 남음)</button>}
- <p className="peer-caption">상승률 검색과 동일하게 매수월 가격 범위 내 최저 중개 거래가와 다음 달 이후 최고가를 비교해요. 내 아파트는 실제 매수가 기준이며, 내 단지의 다른 면적은 제외해요.</p></>}
+ </>}
  </>}</>}
  </section>;
 }

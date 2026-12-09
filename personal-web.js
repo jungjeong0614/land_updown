@@ -69,7 +69,7 @@ function peerPanel(a,v,container,session){
  if(r.total>1&&!r.higher.length)output.append(para('내 아파트보다 상승률이 높은 비교 대상이 없어요.'));
  const limit=peerLimits.get(id)||3;for(const p of r.higher.slice(0,limit)){const row=el('div',undefined,'pw-peer-row'),h=el('div',undefined,'pw-heading'),n=el('div');const nameRow=el('div',undefined,'pw-peer-name');const naver=button('↗',()=>{const href=bridge.naverLink({province:p.pr,gu:p.g,dong:p.d,name:p.n,area:p.a,j:p.j});track('peer_naver_click');window.open(href,'_blank','noopener,noreferrer');},'pw-naver-link');naver.setAttribute('aria-label',p.n+' 네이버부동산 열기 (새 창)');naver.title='네이버부동산 열기';nameRow.append(title(p.n,'h4'),naver);n.append(nameRow,para(place(p)));const b=button(has('favorites',p)?'★':'☆',()=>{if(toggle(p)){b.textContent=has('favorites',p)?'★':'☆';b.setAttribute('aria-pressed',String(has('favorites',p)));b.setAttribute('aria-label',has('favorites',p)?'관심 아파트 삭제':'관심 아파트 등록');}},'web-star');b.setAttribute('aria-pressed',String(has('favorites',p)));b.setAttribute('aria-label',has('favorites',p)?'관심 아파트 삭제':'관심 아파트 등록');h.append(n,el('strong',pct(p.rate),'pw-up'),b);const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('당시 거래가',fmt(p.base[1]),date(p.base[0])),metric('이후 최고가',fmt(p.peak[1]),date(p.peak[0])),metric('내 집 대비','+'+p.diff.toFixed(1)+'%p'));row.append(h,metrics);output.append(row);}
  if(r.higher.length>limit)output.append(button('더 보기 ('+(r.higher.length-limit)+'개 남음)',()=>{peerLimits.set(id,limit+30);track('peer_more_view');show(r);}));
- output.append(para('상승률 검색과 동일하게 매수월 가격 범위 내 최저 중개 거래가와 다음 달 이후 최고가를 비교해요. 내 아파트는 실제 매수가 기준이며, 내 단지의 다른 면적은 제외해요.'));
+
  }
  if(peerCache.has(sig)){show(peerCache.get(sig));return;}
  const progress=para('비교 데이터를 조회 중이에요…');progress.setAttribute('role','status');output.append(progress);
@@ -81,7 +81,7 @@ function card(a,v,box,session){
  else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('기준월 거래',v.monthCount+'건'),metric('전월 중위가 대비',v.change===null?'비교 불가':signed(v.change)));box.append(metrics,trend(v.series));}
 }
 async function render(){
- if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading,para(kind==='home'?'매수가 대비 최근 실거래가와 유사 가격대 상승률을 비교해요.':'관심 단지의 최근 거래와 가격 변화를 모아 보세요.'));
+ if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading);if(kind!=='home')root.append(para('관심 단지의 최근 거래와 가격 변화를 모아 보세요.'));
  const status=para('자료 확인 중…');root.append(status);if(storageError)root.append(para(storageError));if(picking)picker(root);if(editing)homeForm(root,editing);
  if(!data[kind].length&&!picking&&!editing)root.append(para('등록한 아파트가 없어요. 아파트 추가 버튼으로 등록해 주세요.'));
  if(data[kind].length)root.append(button('거래 다시 확인',()=>{clearCaches();ld.refreshLive(true).then(render);}));

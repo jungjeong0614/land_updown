@@ -4,6 +4,8 @@ on:
     branches: [dev]
     paths:
       - 'layout-fixes.css'
+      - 'index.html'
+      - 'personal-web.js'
       - 'personal-web.css'
       - 'scripts/test-responsive-browser.cjs'
       - '.github/workflows/responsive-browser.yml'
