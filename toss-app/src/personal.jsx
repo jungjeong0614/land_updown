@@ -5,7 +5,8 @@ import {LandData} from './generated/land-data.js';
 import {approx} from './generated/area.js';
 import latest from './generated/date.js';
 import {PeerComparison} from './peer.jsx';
-import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain} from './personal-data.js';
+import {naverLink} from './generated/naver.js';
+import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,upsertHome,purchaseMonthBounds} from './personal-data.js';
 const STORE='land_updown_personal_v1',empty={favorites:[],home:[]};
 const fmt=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'억';
 const signed=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
@@ -27,7 +28,7 @@ export function usePersonal(){
   finally{lock.current=false;setSaving(false);}
  }
  const toggleFavorite=x=>save(prev=>{const exists=prev.favorites.some(a=>apartmentKey(a)===apartmentKey(x));if(!exists&&prev.favorites.length>=cap)throw Error('관심 아파트는 최대 30개까지 등록할 수 있어요.');return {...prev,favorites:exists?prev.favorites.filter(a=>apartmentKey(a)!==apartmentKey(x)):[...prev.favorites,apartmentIdentity(x)]};});
- const saveHome=(x,purchase,bought)=>save(prev=>{const exists=prev.home.some(a=>apartmentKey(a)===apartmentKey(x));if(!exists&&prev.home.length>=cap)throw Error('내 아파트는 최대 30개까지 등록할 수 있어요.');return {...prev,home:[...prev.home.filter(a=>apartmentKey(a)!==apartmentKey(x)),{...apartmentIdentity(x),purchase,bought}]};});
+ const saveHome=(x,purchase,bought)=>save(prev=>{const exists=prev.home.some(a=>apartmentKey(a)===apartmentKey(x));if(!exists&&prev.home.length>=cap)throw Error('내 아파트는 최대 30개까지 등록할 수 있어요.');return upsertHome(prev,x,purchase,bought);});
  const remove=(kind,x)=>save(prev=>({...prev,[kind]:prev[kind].filter(a=>apartmentKey(a)!==apartmentKey(x))}));
  return {data,ready,saving,error,toggleFavorite,saveHome,remove};
 }
@@ -57,9 +58,11 @@ function Picker({kind,personal,onPick,onClose}){
 function HomeForm({x,personal,onClose}){
  const [price,setPrice]=useState(x.purchase?String(x.purchase/10000):''),[bought,setBought]=useState(x.bought||'');
  const maxDate=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
- const valid=purchaseAmount(price)!==null&&/^\d{4}-\d{2}-\d{2}$/.test(bought)&&bought<=maxDate;
- return <section className="personal-box"><div className="personal-heading"><h2>내 아파트 등록</h2><button className="text-action" type="button" onClick={onClose}>취소</button></div><b>{x.n}</b><p>{place(x)}</p><label>내 매수가 (억 원)<input type="number" inputMode="decimal" min=".0001" step=".0001" value={price} onChange={e=>setPrice(e.target.value)} placeholder="예: 9.4"/></label><label>매수 계약일<input type="date" max={maxDate} value={bought} onChange={e=>setBought(e.target.value)}/></label><p className="picker-status">매수 계약일은 같은 달에 비슷한 가격으로 거래된 아파트를 비교하는 데 필요해요.</p><div className="primary"><Button disabled={!valid||personal.saving} onClick={async()=>{if(await personal.saveHome(x,purchaseAmount(price),bought))onClose()}}>저장하기</Button></div></section>;
+ const valid=purchaseAmount(price)!==null&&!!purchaseMonthBounds(bought)&&bought<=maxDate;
+ return <section className="personal-box"><div className="personal-heading"><h2>{x.purchase?'내 아파트 수정':'내 아파트 등록'}</h2><button className="text-action" type="button" onClick={onClose}>취소</button></div><b>{x.n}</b><p>{place(x)}</p><label>내 매수가 (억 원)<input type="number" inputMode="decimal" min=".0001" step=".0001" value={price} onChange={e=>setPrice(e.target.value)} placeholder="예: 9.4"/></label><label>매수 계약일<input type="date" max={maxDate} value={bought} onChange={e=>setBought(e.target.value)}/></label>{personal.error&&<p role="status" className="personal-error">{personal.error}</p>}<div className="primary"><Button disabled={!valid||personal.saving} onClick={async()=>{if(await personal.saveHome(x,purchaseAmount(price),bought))onClose()}}>저장하기</Button></div></section>;
 }
+export function NaverButton({a}){return <a className="naver-icon" href={naverLink(a)} target="_blank" rel="noopener noreferrer" aria-label={a.n+' 네이버부동산 열기 (새 창)'} title="네이버부동산 열기">↗</a>;}
+export function SearchHomeDialog({x,personal,onClose}){const ref=useRef(null);useEffect(()=>{const d=ref.current;d.showModal();return()=>{if(d.open)d.close();};},[]);return <dialog className="search-home-dialog" ref={ref} onCancel={e=>{e.preventDefault();if(!personal.saving)onClose();}} aria-label={x.purchase?'내 아파트 수정':'내 아파트 등록'}><HomeForm x={x} personal={personal} onClose={onClose}/></dialog>;}
 export function PersonalPage({kind,personal}){
  const home=kind==='home',items=personal.data[kind];
  const [picker,setPicker]=useState(false),[editing,setEditing]=useState(null),[stats,setStats]=useState({}),[loading,setLoading]=useState(false),[refresh,setRefresh]=useState(0),[removeKey,setRemoveKey]=useState(null);
@@ -83,7 +86,7 @@ export function PersonalPage({kind,personal}){
  {editing&&<HomeForm key={apartmentKey(editing)} x={editing} personal={personal} onClose={()=>setEditing(null)}/>}
 
  {items.length>0&&<div className="personal-tools"><button className="text-action" disabled={loading} onClick={()=>setRefresh(x=>x+1)}>{loading?'거래 조회 중':'거래 다시 확인'}</button></div>}
- {items.map((a,index)=>{const key=apartmentKey(a),s=stats[key],v=s?.value,g=home&&v?gain(v.recent[1],a.purchase):null;return <article className="personal-box saved-card" key={key}><div className="personal-heading"><h3>{a.n}</h3><div className="saved-actions">{home&&<button className="text-action" disabled={personal.saving} onClick={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}>수정</button>}<button className="text-action remove-action" disabled={personal.saving} onClick={()=>setRemoveKey(key)}>삭제</button></div></div><p>{place(a)}</p>
+ {items.map((a,index)=>{const key=apartmentKey(a),s=stats[key],v=s?.value,g=home&&v?gain(v.recent[1],a.purchase):null;return <article className="personal-box saved-card" key={key}><div className="personal-heading"><div className="saved-name"><h3>{a.n}</h3>{!home&&<NaverButton a={a}/>}</div><div className="saved-actions">{home&&<button className="text-action" disabled={personal.saving} onClick={()=>{setPicker(false);setEditing(a);window.scrollTo({top:0,behavior:'auto'})}}>수정</button>}<button className="text-action remove-action" disabled={personal.saving} onClick={()=>setRemoveKey(key)}>삭제</button></div></div><p>{place(a)}</p>
  {removeKey===key&&<div className="remove-confirm"><span>등록을 삭제할까요?</span><button className="text-action" onClick={()=>setRemoveKey(null)}>취소</button><button className="text-action remove-action" disabled={personal.saving} onClick={async()=>{if(await personal.remove(kind,a))setRemoveKey(null)}}>삭제</button></div>}
  {home&&<p className="personal-date">내 매수가 {fmt(a.purchase)}{a.bought?' · '+a.bought.replace(/-/g,'.'):''}</p>}
  {!s?<p className="picker-status">실거래 조회 중이에요.</p>:s.error?<p className="personal-error">거래 조회에 실패했어요. 다시 확인해 주세요.</p>:!v?<p className="picker-status">해당 기간의 비교 가능한 중개 거래가 없어요.</p>:<>
