@@ -12,6 +12,7 @@ on:
       - 'data-loader.js'
       - 'scripts/build-seoul-shards.cjs'
       - 'toss-app/src/search.js'
+      - 'toss-app/src/buy*'
       - 'personal-web.css'
       - 'scripts/test-responsive-browser.cjs'
       - '.github/workflows/responsive-browser.yml'
