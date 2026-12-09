@@ -1,7 +1,7 @@
 'use strict';
 // Build-time static report generator. No network, API keys, or extra packages.
 function generate(read,paths){
-  const loader=read('data-loader.js'), index=read('index.html');
+  const loader=read('data-loader.js'), index=read('search-web.js');
   const ld=new Function(loader+'\nreturn LandData;')();
   const approxSource=index.match(/const approx=[^\n]+/);
   if(!approxSource)throw Error('Missing area bands');

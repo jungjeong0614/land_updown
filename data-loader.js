@@ -51,15 +51,24 @@ const baseCities=p=>p==='seoul'?["강남구","강동구","강북구","강서구"
 const cities=p=>[...new Set([...baseCities(p),...(live?.partitions.filter(f=>f.province===p).map(f=>f.city)||[])])].sort((a,b)=>a.localeCompare(b,'ko'));
 const cityKey=(p,g)=>p+':'+g.split(' ')[0];
 function districtsFor(p){return provinces(p).flatMap(pr=>cities(pr).map(city=>({key:pr+':'+city,label:(p==='all'?labels[pr]+' ':'')+city})))}
+let historyShards=false;
+function setHistoryShards(enabled){historyShards=enabled===true;}
+const shardPath=(cohort,city)=>'data/v3/seoul-'+cohort+'-'+String(baseCities('seoul').indexOf(city)).padStart(2,'0')+'.b64';
 const legacy=(prefix,n)=>Array.from({length:n},(_,i)=>'data/'+prefix+String(i).padStart(2,'0')+'.js');
 function plan(p,year,month,selected){const paths=[],replaced=new Set();for(const pr of provinces(p)){const cs=cities(pr).filter(c=>!selected.size||selected.has(pr+':'+c));if(!cs.length)continue;
 const overlays=(live?.partitions||[]).filter(f=>f.province===pr&&cs.includes(f.city)&&f.month>=year*100+1);
-if(pr==='seoul'){if(year===2025&&month===9&&!overlays.length){paths.push({p:pr,path:'data/v2/seoul-default-202509-int.json',type:'json'});}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
+if(pr==='seoul'){if(year===2025&&month===9&&!overlays.length){paths.push({p:pr,path:'data/v2/seoul-default-202509-int.json',type:'json'});}else if(historyShards&&selected.size&&cs.length<=8&&cs.every(c=>baseCities('seoul').includes(c))){for(const c of cs){paths.push({p:pr,path:shardPath('recent',c),type:'gzip'});if(year<=2024)paths.push({p:pr,path:shardPath('older',c),type:'gzip'});}}else{for(const path of legacy('part-',8))paths.push({p:pr,path,type:'legacy'});if(year<=2024)for(const path of legacy('2024-',13))paths.push({p:pr,path,type:'legacy'});}}
 for(const [y,group] of Object.entries(manifest[pr]||{})){if(+y<year)continue;for(const c of cs){if(group[c])paths.push({p:pr,path:group[c].path,type:'gzip',trades:group[c].trades,bytes:group[c].bytes})}}
 for(const f of overlays){paths.push({...f,p:pr,type:'live'});replaced.add(partitionKey(pr,f.city,f.month));}
 }return {paths,replaced,selected:new Set(selected),key:JSON.stringify([paths.map(x=>[x.path,x.city||'',x.sha256||'']),[...selected].sort()])}}
-const cache=new Map();let cacheChars=0;const maxChars=12*1024*1024;
-function getText(path){if(cache.has(path)){const hit=cache.get(path);cache.delete(path);cache.set(path,hit);return hit.promise}const entry={chars:0,promise:null};entry.promise=fetch('/'+path,{cache:'default'}).then(async r=>{if(!r.ok)throw Error('데이터 요청 실패: '+r.status);const s=await r.text();entry.chars=s.length;cacheChars+=s.length;while(cacheChars>maxChars&&cache.size>1){const k=cache.keys().next().value,v=cache.get(k);if(!v.chars)break;cache.delete(k);cacheChars-=v.chars}return s}).catch(e=>{if(cache.get(path)===entry)cache.delete(path);throw e});cache.set(path,entry);return entry.promise}
+// Bounded decoded/merged caches. Keep only completed data; failed reads never become cache hits.
+const decoded=new Map(),merged=new Map();
+const counters={decodedHits:0,decodedMisses:0,mergedHits:0,mergedMisses:0};
+function touch(cache,key){const v=cache.get(key);if(v){cache.delete(key);cache.set(key,v);}return v;}
+function trim(cache,maxEntries,maxTrades){let trades=0;for(const e of cache.values())trades+=e.weight||0;
+ while(cache.size>maxEntries||trades>maxTrades){const oldest=[...cache].find(([,v])=>v.done);if(!oldest)break;cache.delete(oldest[0]);trades-=oldest[1].weight||0;}}
+const countTrades=rows=>rows.reduce((n,r)=>n+r[5].length,0);
+function getText(path){return fetch('/'+path,{cache:'default'}).then(r=>{if(!r.ok)throw Error('데이터 요청 실패: '+r.status);return r.text();});}
 // Immutable verified live files are shared across all search/personal requests.
 const liveFiles=new Map(),liveQueue=[];let liveRunning=0;
 function pumpLive(){while(liveRunning<6&&liveQueue.length){const next=liveQueue.shift();liveRunning++;Promise.resolve().then(next.run).then(next.resolve,next.reject).finally(()=>{liveRunning--;pumpLive();});}}
@@ -72,16 +81,36 @@ function getLiveFile(file){
  entry.promise=scheduleLive(async()=>{let error;for(let attempt=0;attempt<2;attempt++){try{return await fetchLiveFile(file);}catch(e){error=e;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,250));}}throw error;}).then(rows=>{entry.done=true;while(liveFiles.size>240){const oldest=[...liveFiles].find(([,v])=>v.done);if(!oldest)break;liveFiles.delete(oldest[0]);}return rows;}).catch(e=>{if(liveFiles.get(key)===entry)liveFiles.delete(key);throw e;});
  liveFiles.set(key,entry);return entry.promise;
 }
-async function decode(file){if(file.type==='live')return getLiveFile(file);
+async function decodeStatic(file){
 const text=await getText(file.path);if(file.type==='json')return JSON.parse(text);if(file.type==='legacy'){const start=text.indexOf('['),end=text.lastIndexOf(']');if(start<0||end<start)throw Error('기존 데이터 형식 오류');return JSON.parse(text.slice(start,end+1))}
 if(file.bytes&&text.trim().length!==file.bytes)throw Error('데이터 길이 불일치');if(typeof DecompressionStream==='undefined')throw Error('이 브라우저는 압축 데이터 조회를 지원하지 않습니다. 최신 브라우저를 이용해주세요.');const bytes=Uint8Array.from(atob(text.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const rows=JSON.parse(await new Response(stream).text());if(file.trades&&rows.reduce((n,r)=>n+r[5].length,0)!==file.trades)throw Error('거래 건수 불일치');return rows}
-async function load(spec,progress=()=>{},active=()=>true){const map=new Map();let cursor=0,done=0;
-function add(p,rows,isLive){for(const r of rows){const [g,d,n,a,j,tx]=r;if(spec.selected.size&&!spec.selected.has(cityKey(p,g)))continue;const area=Math.floor(Number(a));const k=JSON.stringify([p,g.trim(),d.trim(),n.trim(),area,j.trim()]);if(!map.has(k))map.set(k,[g,d,n,area,j,[],p]);const bucket=map.get(k)[5];for(const t of tx)if(isLive||!spec.replaced?.has(partitionKey(p,g.split(' ')[0],Math.floor(t[0]/100))))bucket.push(t)}}
+function decode(file){
+ if(file.type==='live')return getLiveFile(file);
+ const key=file.type+':'+file.path,hit=touch(decoded,key);
+ if(hit){counters.decodedHits++;return hit.promise;}
+ counters.decodedMisses++;const entry={done:false,weight:0,promise:null};
+ entry.promise=decodeStatic(file).then(rows=>{entry.done=true;entry.weight=countTrades(rows);trim(decoded,32,260000);return rows;}).catch(e=>{if(decoded.get(key)===entry)decoded.delete(key);throw e;});
+ decoded.set(key,entry);return entry.promise;
+}
+function cacheStats(){return {...counters,decodedEntries:decoded.size,mergedEntries:merged.size};}
+// Consumers treat loaded rows as read-only; per-plan merge arrays are independent of decoded files.
+async function load(spec,progress=()=>{},active=()=>true){
+ if(!active())return null;
+ const hit=touch(merged,spec.key);
+ if(hit){counters.mergedHits++;progress(spec.paths.length,spec.paths.length);return active()?hit.rows:null;}
+ counters.mergedMisses++;
+ const map=new Map(),monthsByCity=new Map();let cursor=0,done=0;
+ for(const f of spec.paths){if(f.type!=='live')continue;const k=cityKey(f.p,f.city);if(!monthsByCity.has(k))monthsByCity.set(k,new Set());monthsByCity.get(k).add(f.month);}
+ function add(p,rows,isLive){for(const r of rows){const [g,d,n,a,j,tx]=r,city=cityKey(p,g);if(spec.selected.size&&!spec.selected.has(city))continue;
+ const area=Math.floor(Number(a)),k=JSON.stringify([p,g.trim(),d.trim(),n.trim(),area,j.trim()]);
+ if(!map.has(k))map.set(k,[g,d,n,area,j,[],p]);const bucket=map.get(k)[5],months=monthsByCity.get(city);
+ for(const t of tx)if(isLive||!months||!months.has(Math.floor(t[0]/100)))bucket.push(t);
+ }}
 async function worker(){while(active()&&cursor<spec.paths.length){const f=spec.paths[cursor++];const rows=await decode(f);if(!active())return;add(f.p,rows,f.type==='live');done++;progress(done,spec.paths.length)}}
-await Promise.all(Array.from({length:Math.min(6,spec.paths.length)},worker));if(!active())return null;const result=[...map.values()].filter(r=>r[5].length);for(const r of result)r[5].sort((a,b)=>a[0]-b[0]);return result}
+await Promise.all(Array.from({length:Math.min(6,spec.paths.length)},worker));if(!active())return null;const result=[...map.values()].filter(r=>r[5].length);for(const r of result)r[5].sort((a,b)=>a[0]-b[0]);const weight=countTrades(result);if(weight<=180000){merged.set(spec.key,{done:true,weight,rows:result});trim(merged,8,180000);}return result}
 const futureCache=new WeakMap();
 function lowerBound(tx,date){let l=0,r=tx.length;while(l<r){const m=(l+r)>>>1;if(tx[m][0]<date)l=m+1;else r=m}return l}
 function matchTrades(tx,start,end,lo,hi,broker){const a=lowerBound(tx,start),b=lowerBound(tx,end);if(a===b||b===tx.length)return null;let base=null;for(let i=a;i<b;i++){const t=tx[i];if(broker&&!t[3]||t[1]<lo||t[1]>=hi)continue;if(!base||t[1]<base[1])base=t}if(!base)return null;let hit=futureCache.get(tx);if(!hit||hit.end!==end||hit.broker!==broker){let peak=null,recent=null;for(let i=b;i<tx.length;i++){const t=tx[i];if(broker&&!t[3])continue;recent=t;if(!peak||t[1]>peak[1])peak=t}hit={end,broker,peak,recent};futureCache.set(tx,hit)}return hit.peak?[base,hit.peak,hit.recent]:null}
 function inventory(){return Object.keys(labels).map(p=>({province:p,label:labels[p],years:years[p].map(y=>{const entries=Object.values(manifest[p]?.[y]||{});return {year:y,trades:p==='seoul'?null:entries.reduce((n,x)=>n+x.trades,0),files:p==='seoul'?null:entries.length}})}))}
-return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate,dataDateLabel};
+return {labels,years,provinces,districtsFor,cityKey,plan,load,matchTrades,inventory,refreshLive,liveInfo,setLiveOrigin,latestDate,dataDateLabel,cacheStats,setHistoryShards};
 })();

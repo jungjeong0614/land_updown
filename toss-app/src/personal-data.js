@@ -22,12 +22,8 @@ export function tradeStats(tx,asOf,bought=''){
   if(!yearHigh||Number(t[1])>=Number(yearHigh[1]))yearHigh=t;
   if(!yearLow||Number(t[1])<=Number(yearLow[1]))yearLow=t;
  }
- const endMonth=Math.floor(endDay/100),prev=previousMonth(endMonth);
- const current=trades.filter(t=>Math.floor(t[0]/100)===endMonth),previous=trades.filter(t=>Math.floor(t[0]/100)===prev);
- const monthMap=new Map();
- for(const t of trades){const month=Math.floor(t[0]/100);if(!monthMap.has(month))monthMap.set(month,[]);monthMap.get(month).push(Number(t[1]));}
- const series=[];let month=endMonth;for(let i=0;i<12;i++){const v=monthMap.get(month);series.unshift({month,price:v?median(v):null});month=previousMonth(month);}
- return {recent,peak,yearHigh,yearLow,monthCount:current.length,change:current.length&&previous.length?median(current.map(t=>Number(t[1])))-median(previous.map(t=>Number(t[1]))):null,series};
+ // Removed unused monthly chart and month-over-month metrics from the calculation path.
+ return {recent,peak,yearHigh,yearLow};
 }
 export function gain(price,purchase){return {amount:price-purchase,rate:(price/purchase-1)*100};}
 
@@ -41,7 +37,7 @@ export function purchaseMonthBounds(bought){
  return {year:y,month:m,start:y*10000+m*100+1,end:m===12?(y+1)*10000+101:y*10000+(m+1)*100+1};
 }
 // Both search and peer comparison use the same LandData.matchTrades implementation.
-export function comparePeers(raw,home,opts,approx,matchTrades){
+export function comparePeers(raw,home,opts,approx,matchTrades,includeAll=false){
  const bounds=purchaseMonthBounds(home.bought);
  if(!bounds||!Number.isFinite(home.purchase)||home.purchase<=0||typeof matchTrades!=='function')return null;
  const lo=Math.max(0,home.purchase-opts.range),hi=home.purchase+opts.range;
@@ -66,5 +62,7 @@ export function comparePeers(raw,home,opts,approx,matchTrades){
  }
  const higher=rows.filter(a=>a.diff>1e-9).sort((a,b)=>b.rate-a.rate||a.n.localeCompare(b.n,'ko')||a.a-b.a);
  const total=rows.length+1,rank=higher.length+1;
- return {higher,total,rank,percent:rank/total*100,ownRate,ownPeak,lo,hi};
+ const result={higher,total,rank,percent:rank/total*100,ownRate,ownPeak,lo,hi};if(includeAll){const lower=rows.filter(a=>a.diff<=1e-9).sort((a,b)=>b.rate-a.rate||a.n.localeCompare(b.n,'ko')||a.a-b.a);result.all=[...higher,{...home,isOwn:true,base:[Number(home.bought.replace(/-/g,'')),home.purchase],peak:ownPeak,rate:ownRate,diff:0},...lower];}return result;
 }
+
+export function sortFavorites(items,stats,mode){if(mode==='added')return items;return [...items].sort((a,b)=>{if(mode==='name')return a.n.localeCompare(b.n,'ko')||a.a-b.a;const x=stats[apartmentKey(a)]?.value?.recent,y=stats[apartmentKey(b)]?.value?.recent;if(!x||!y)return x?-1:y?1:0;return mode==='recent'?y[0]-x[0]:mode==='price'?y[1]-x[1]:0;});}

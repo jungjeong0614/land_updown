@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import shards from '../../scripts/build-seoul-shards.cjs';
 const app=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),root=path.resolve(app,'..');
 const generated=path.join(app,'src','generated');
 fs.mkdirSync(generated,{recursive:true});
@@ -8,14 +9,15 @@ const loader=fs.readFileSync(path.join(root,'data-loader.js'),'utf8');
 if(!loader.includes("fetch('/'+path,")||!loader.includes('const LandData=')||!loader.includes("if(typeof DecompressionStream==='undefined')"))throw Error('Review upstream loader changes before building');
 const adapted=loader.replace("fetch('/'+path,","fetch(new URL(path,document.baseURI),").replace("if(typeof DecompressionStream==='undefined')throw Error('이 브라우저는 압축 데이터 조회를 지원하지 않습니다. 최신 브라우저를 이용해주세요.');","").replace("const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));const rows=JSON.parse(await new Response(stream).text());","const rows=JSON.parse(ungzip(bytes,{to:'string'}));");
 if(!adapted.includes('ungzip(bytes'))throw Error('Unable to adapt compression');
-fs.writeFileSync(path.join(generated,'land-data.js'),"import { ungzip } from 'pako';\n"+adapted+"\nLandData.setLiveOrigin('https://land-updown.vercel.app');\nexport { LandData };\n");
+fs.writeFileSync(path.join(generated,'land-data.js'),"import { ungzip } from 'pako';\n"+adapted+"\nLandData.setLiveOrigin('https://land-updown.vercel.app');\nLandData.setHistoryShards(true);\nexport { LandData };\n");
 const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const approx=original.match(/const approx=[^\n]+/)?.[0];
+const searchSource=fs.readFileSync(path.join(root,'search-web.js'),'utf8');
+const approx=searchSource.match(/const approx=[^\n]+/)?.[0];
 if(!approx)throw Error('Area calculation missing');
 fs.writeFileSync(path.join(generated,'area.js'),approx+'\nexport { approx };\n');
 // Reuse the reviewed registry and the existing web HTTPS search fallback.
 const registry=fs.readFileSync(path.join(root,'naver-complex-registry.js'),'utf8');
-const searchLink=original.match(/function naverSearchLink\(x\)\{[^\n]+\}/)?.[0];
+const searchLink=searchSource.match(/function naverSearchLink\(x\)\{[^\n]+\}/)?.[0];
 if(!searchLink||!registry.includes('const NaverComplexRegistry='))throw Error('Naver resolver missing');
 fs.writeFileSync(path.join(generated,'naver.js'),registry+'\n'+searchLink+'\nexport function naverLink(a){const x={province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j};return NaverComplexRegistry.urlFor(x)||naverSearchLink(x);}\n');
 const report=fs.readFileSync(path.join(root,'market.html'),'utf8');
@@ -28,4 +30,5 @@ const date=original.match(/최신\s*계약일[^<]*?(\d{4}\.\d{2}\.\d{2})/)?.[1]|
 fs.writeFileSync(path.join(generated,'date.js'),'export default '+JSON.stringify(date)+';\n');
 fs.mkdirSync(path.join(app,'public'),{recursive:true});
 fs.cpSync(path.join(root,'data'),path.join(app,'public','data'),{recursive:true});
+shards.buildSeoulShards(root,path.join(app,'public'));
 console.log('Prepared local dataset and shared search logic');
