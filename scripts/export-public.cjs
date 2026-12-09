@@ -12,6 +12,7 @@ for(const name of fs.readdirSync(root)){
 }
 fs.copyFileSync(path.join(root,'toss-app','src','personal-data.js'),path.join(out,'personal-data.js'));
 fs.copyFileSync(path.join(root,'toss-app','src','search.js'),path.join(out,'search-core.js'));
+for(const f of ['buy-core.js','buy-ui.js','buy-ui.css'])fs.copyFileSync(path.join(root,'toss-app','src',f),path.join(out,f));
 fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
 require('./build-seoul-shards.cjs').buildSeoulShards(root,out);
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);

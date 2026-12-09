@@ -12,6 +12,8 @@ on:
       - 'data-loader.js'
       - 'toss-app/src/personal-data.js'
       - 'toss-app/src/search.js'
+      - 'toss-app/src/buy*'
+      - 'toss-app/scripts/buy.test.mjs'
       - 'scripts/test-live-loader.cjs'
       - 'scripts/export-public.cjs'
       - 'scripts/build-seoul-shards.cjs'
@@ -36,6 +38,6 @@ jobs:
       - run: node --input-type=module --check < personal-web.js
       - run: node --check admin-analytics.js && node --check api/admin/analytics.js
       - run: node --test scripts/test-live-loader.cjs scripts/test-live-api.cjs
-      - run: node --test toss-app/scripts/search.test.mjs
+      - run: node --test toss-app/scripts/*.test.mjs
       - run: node scripts/generate-market.cjs && node scripts/export-public.cjs
       - run: node --test scripts/test-web-personal.cjs

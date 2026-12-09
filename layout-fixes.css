@@ -3,7 +3,7 @@
 main,header,section,article,footer,.bottom-content,.panel,.report-section,.market-summary{min-width:0}
 header h1,header p,footer,p,li,.report-section a{overflow-wrap:anywhere}
 button,input,select,textarea{max-width:100%}
-.portal-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:8px}
+.portal-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:8px}
 .portal-nav a{display:flex;justify-content:center;align-items:center;min-width:0;min-height:42px;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:keep-all;padding:9px 4px}
 .market-cards{align-items:stretch;min-width:0}
 .market-card{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}

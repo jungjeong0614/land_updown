@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/prepare.mjs && vite --host 0.0.0.0",
     "build": "node scripts/prepare.mjs && vite build && ait build",
-    "test": "node --test scripts/search.test.mjs"
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "@apps-in-toss/web-framework": "3.12.1",
