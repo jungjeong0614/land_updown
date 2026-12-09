@@ -53,12 +53,6 @@ function homeForm(container,a){
  const go=button('저장하기',()=>{const p=purchaseAmount(price.value);if(p===null||!purchaseMonthBounds(bought.value)||bought.value>bought.max){msg.textContent='매수가와 올바른 계약일을 입력해 주세요.';return;}const exists=has('home',a);if(!exists&&data.home.length>=cap){msg.textContent='최대 30개까지 등록할 수 있어요.';return;}if(save({...data,home:[...data.home.filter(x=>key(x)!==key(a)),{...apartmentIdentity(a),purchase:p,bought:bought.value}]},exists?'my_home_edit':'my_home_add')){editing=null;clearCaches();render();}else msg.textContent=storageError;});
  const form=el('div',undefined,'pw-controls');form.append(field('내 매수가 (억 원)',price),field('매수 계약일',bought),go);box.append(form,msg,para('매수 계약월은 유사 가격대 비교에 필요해요.'));container.append(box);
 }
-function trend(series){
- const box=el('figure',undefined,'pw-trend');const vals=series.filter(x=>x.price!==null).map(x=>x.price);if(!vals.length)return box;
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 340 110');svg.setAttribute('role','img');svg.setAttribute('aria-label','최근 12개월 월별 실거래 중위가 · 거래 없는 달 제외');const min=Math.min(...vals),max=Math.max(...vals),y=p=>85-(max===min?35:65*(p-min)/(max-min)),x=i=>22+27*i;
- const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n;};
- [20,50,85].forEach(v=>add('line',{x1:22,x2:319,y1:v,y2:v,stroke:'#dce3eb'}));series.forEach((v,i)=>{if(v.price===null)return;if(i&&series[i-1].price!==null)add('line',{x1:x(i-1),x2:x(i),y1:y(series[i-1].price),y2:y(v.price),stroke:'#3182f6','stroke-width':2});add('circle',{cx:x(i),cy:y(v.price),r:3,fill:'#3182f6'});});[0,5,11].forEach(i=>add('text',{x:x(i),y:105,'font-size':10,'text-anchor':'middle'},String(series[i].month).slice(2,4)+'.'+String(series[i].month).slice(4)));box.append(svg);return box;
-}
 function peerPanel(a,v,container,session){
  const id=key(a),bounds=purchaseMonthBounds(a.bought),opts=peerOptions.get(id)||peerDefaults,box=el('div',undefined,'pw-peer');box.append(title('비슷한 가격에 더 많이 오른 아파트'));
  container.append(box);if(!bounds||!v||v.recent[0]<bounds.end||bounds.year<Math.min(...ld.years[a.pr])){box.append(para('매수 계약월과 다음 달 이후 중개 거래가 확인되면 비교할 수 있어요.'));return;}
@@ -78,7 +72,7 @@ function peerPanel(a,v,container,session){
 function card(a,v,box,session){
  if(!v){box.append(para('해당 기간의 비교 가능한 중개 거래가 없어요.'));return;}
  if(tab==='home'){const g=gain(v.recent[1],a.purchase);box.append(para('최근 실거래 기준 예상 가격 차이'),el('strong',signed(g.amount)+' ('+pct(g.rate)+')',g.amount>=0?'pw-gain pw-up':'pw-gain pw-down'));const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('내 매수가',fmt(a.purchase)),metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('매수 후 최고가',fmt(v.peak[1]),date(v.peak[0])));box.append(metrics);peerPanel(a,v,box,session);}
- else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('기준월 거래',v.monthCount+'건'),metric('전월 중위가 대비',v.change===null?'비교 불가':signed(v.change)));box.append(metrics,trend(v.series));}
+ else{const metrics=el('div',undefined,'pw-metrics');metrics.append(metric('최근 거래가',fmt(v.recent[1]),date(v.recent[0])),metric('기준월 거래',v.monthCount+'건'),metric('전월 중위가 대비',v.change===null?'비교 불가':signed(v.change)));box.append(metrics);}
 }
 async function render(){
  if(tab==='search')return;const session=++generation,kind=tab;root.replaceChildren();const heading=el('div',undefined,'pw-heading');heading.append(title((kind==='home'?'내 아파트':'관심 아파트')+' · '+data[kind].length+'개','h2'),button('+ 아파트 추가',()=>{editing=null;picking=!picking;render();}));root.append(heading);
