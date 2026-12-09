@@ -6,6 +6,7 @@ on:
       - 'layout-fixes.css'
       - 'index.html'
       - 'personal-web.js'
+      - 'toss-app/src/personal-data.js'
       - 'personal-web.css'
       - 'scripts/test-responsive-browser.cjs'
       - '.github/workflows/responsive-browser.yml'
