@@ -1,0 +1,30 @@
+name: Data loading performance and parity
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'data-loader.js'
+      - 'toss-app/src/search.js'
+      - 'toss-app/src/personal-data.js'
+      - 'scripts/benchmark-loader.cjs'
+      - '.github/workflows/loader-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: molit-data
+          path: published-snapshot
+          persist-credentials: false
+      - run: node --expose-gc scripts/benchmark-loader.cjs 8184a2a2ca3199e032023f6a7e7440de17d39a23 published-snapshot
