@@ -11,12 +11,13 @@ const adapted=loader.replace("fetch('/'+path,","fetch(new URL(path,document.base
 if(!adapted.includes('ungzip(bytes'))throw Error('Unable to adapt compression');
 fs.writeFileSync(path.join(generated,'land-data.js'),"import { ungzip } from 'pako';\n"+adapted+"\nLandData.setLiveOrigin('https://land-updown.vercel.app');\nLandData.setHistoryShards(true);\nexport { LandData };\n");
 const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const approx=original.match(/const approx=[^\n]+/)?.[0];
+const searchSource=fs.readFileSync(path.join(root,'search-web.js'),'utf8');
+const approx=searchSource.match(/const approx=[^\n]+/)?.[0];
 if(!approx)throw Error('Area calculation missing');
 fs.writeFileSync(path.join(generated,'area.js'),approx+'\nexport { approx };\n');
 // Reuse the reviewed registry and the existing web HTTPS search fallback.
 const registry=fs.readFileSync(path.join(root,'naver-complex-registry.js'),'utf8');
-const searchLink=original.match(/function naverSearchLink\(x\)\{[^\n]+\}/)?.[0];
+const searchLink=searchSource.match(/function naverSearchLink\(x\)\{[^\n]+\}/)?.[0];
 if(!searchLink||!registry.includes('const NaverComplexRegistry='))throw Error('Naver resolver missing');
 fs.writeFileSync(path.join(generated,'naver.js'),registry+'\n'+searchLink+'\nexport function naverLink(a){const x={province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j};return NaverComplexRegistry.urlFor(x)||naverSearchLink(x);}\n');
 const report=fs.readFileSync(path.join(root,'market.html'),'utf8');

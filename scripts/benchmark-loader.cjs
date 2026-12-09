@@ -5,7 +5,7 @@ const gitFile=p=>execFileSync('git',['show',baseline+':'+p],{encoding:'utf8'});
 const oldLoader=gitFile('data-loader.js'),newLoader=fs.readFileSync('data-loader.js','utf8');
 const oldPersonal=gitFile('toss-app/src/personal-data.js');
 const shardRoot=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'land-shards-'));require('./build-seoul-shards.cjs').buildSeoulShards('.',shardRoot);process.on('exit',()=>fs.rmSync(shardRoot,{recursive:true,force:true}));
-const approx=vm.runInNewContext(fs.readFileSync('index.html','utf8').match(/const approx=[^\n]+/)[0]+'\napprox');
+const approx=vm.runInNewContext(fs.readFileSync('search-web.js','utf8').match(/const approx=[^\n]+/)[0]+'\napprox');
 const importSource=s=>import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
 function fixture(code){let fetches=0,parses=0,bytes=0;
  const ld=vm.runInNewContext(code+'\nLandData',{JSON:{stringify:JSON.stringify,parse:s=>{parses++;return JSON.parse(s);}},fetch:async url=>{fetches++;const p=url.replace(/^\//,'');try{const s=fs.readFileSync(path.join(p.startsWith('data/live/')?liveRoot:p.startsWith('data/v3/')?shardRoot:'.',p),'utf8');bytes+=Buffer.byteLength(s);return {ok:true,json:async()=>JSON.parse(s),text:async()=>s};}catch{return {ok:false,status:404};}},AbortController,AbortSignal,setTimeout,clearTimeout,TextEncoder,crypto:webcrypto,Blob,Response,DecompressionStream,atob});

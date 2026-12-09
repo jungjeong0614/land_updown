@@ -5,6 +5,8 @@ on:
     paths:
       - 'layout-fixes.css'
       - 'index.html'
+      - 'search-web.js'
+      - 'search-web.css'
       - 'personal-web.js'
       - 'toss-app/src/personal-data.js'
       - 'data-loader.js'

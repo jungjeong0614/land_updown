@@ -4,6 +4,7 @@ on:
     branches: [dev]
     paths:
       - 'data-loader.js'
+      - 'search-web.js'
       - 'toss-app/src/search.js'
       - 'toss-app/src/personal-data.js'
       - 'scripts/benchmark-loader.cjs'

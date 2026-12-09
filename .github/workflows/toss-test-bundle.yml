@@ -7,6 +7,7 @@ on:
       - 'data-loader.js'
       - 'scripts/build-seoul-shards.cjs'
       - 'index.html'
+      - 'search-web.js'
       - '.github/workflows/toss-test-bundle.yml'
 permissions:
   contents: read
