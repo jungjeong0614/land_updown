@@ -71,3 +71,6 @@ button,input,select,textarea{max-width:100%}
 
 /* Public reports: never let a long title collapse the numeric columns. */
 .report-table table{width:max-content;min-width:100%}.report-table th,.report-table td{white-space:nowrap}.report-table td:nth-child(3){max-width:260px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+
+/* Public web visual consistency; admin excluded. */
+body:has(.portal-nav){background:#f2f4f6;color:#191f28}main:has(.portal-nav) .panel,main:has(.portal-nav) .report-section,main:has(.portal-nav) .market-card{background:white;border-color:#e5e8eb;border-radius:16px}main:has(.portal-nav) .portal-nav a{min-height:44px;border-radius:10px}#search .toolbar>button,#search .contract-pair select,#search #q,#search .region-field summary{min-height:44px}#search #apply{min-height:48px}#search .view-tabs button{min-height:44px}#personal-web button:not(.buy-star){min-height:44px}
