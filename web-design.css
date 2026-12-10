@@ -220,3 +220,42 @@ main:has(.portal-nav) .market-card{height:100%;justify-content:center;gap:4px}
 #personal-web .buy-area-options .buy-multi-option:has(input:checked){border-color:var(--wd-blue);background:var(--wd-soft)}
 #personal-web .buy-multi-option input[type=checkbox]{width:15px;height:15px;min-height:0;min-width:15px;max-width:15px;padding:0;margin:0;flex:none;accent-color:var(--wd-blue)}
 @media(max-width:480px){#personal-web .buy-area-options{grid-template-columns:repeat(3,minmax(0,1fr))}#personal-web .buy-area-options .buy-multi-option{font-size:11px}#personal-web .buy-district-picker>summary{font-size:12px}}
+
+/* Web purchase analysis: aligned controls and separate selection and price sections. */
+#personal-web.buy-ui{--buy-action-size:36px}
+#personal-web .buy-compare-form{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#personal-web .buy-compare-form>.buy-field{width:100%;min-width:0;align-self:start;gap:4px}
+#personal-web .buy-compare-form>.buy-field>span{font-size:12px;line-height:1.4;min-height:17px}
+#personal-web .buy-compare-form>.buy-field>select,#personal-web .buy-compare-form>.buy-field>input,#personal-web .buy-district-picker>summary{box-sizing:border-box;width:100%;height:40px;min-height:40px;max-width:100%;font-size:13px;line-height:1.35;padding:6px 8px;border:1px solid #ccd6e1;border-radius:10px;background:#fff;color:var(--wd-navy)}
+#personal-web .buy-district-picker>summary{white-space:nowrap;overflow:hidden}
+#personal-web .buy-result-toolbar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0 0 8px}
+#personal-web .buy-result-toolbar>strong{min-width:0;flex:1;font-size:13px;line-height:1.4;word-break:keep-all}
+#personal-web .buy-result-toolbar .buy-result-sort{height:var(--buy-action-size);min-height:var(--buy-action-size);flex:0 1 auto;width:auto;max-width:66%;min-width:0;font-size:12px;line-height:1.35;padding:5px 7px;border:1px solid #ccd6e1;border-radius:8px;background:#fff}
+#personal-web .buy-result-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}
+#personal-web .buy-result-head>.buy-name{display:flex;flex:1 1 0;min-width:0;flex-wrap:nowrap;align-items:center;gap:5px}
+#personal-web .buy-result-head>.buy-name>strong{flex:0 1 auto;min-width:0;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#personal-web .buy-result-actions{display:flex;flex:none;align-items:center;gap:4px}
+#personal-web .buy-naver,#personal-web .buy-result-actions>.buy-star,#personal-web .buy-result-actions>.buy-compare-check{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 var(--buy-action-size);width:var(--buy-action-size);height:var(--buy-action-size);min-height:var(--buy-action-size);min-width:var(--buy-action-size);max-width:var(--buy-action-size);padding:0;margin:0;border:1px solid var(--wd-line);border-radius:8px;background:#fff;line-height:1;font-size:16px;color:#08734d;cursor:pointer}
+#personal-web .buy-result-actions>.buy-star[aria-pressed=true]{color:#b8860b;background:#fffaf0;border-color:#e7d6af}
+#personal-web .buy-result-actions>.buy-compare-check:has(input:checked){border-color:var(--wd-blue);background:var(--wd-soft)}
+#personal-web .buy-result-actions>.buy-compare-check>input{width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:var(--wd-blue)}
+#personal-web .buy-result-head .buy-naver:focus-visible,#personal-web .buy-result-actions>.buy-star:focus-visible,#personal-web .buy-result-actions>.buy-compare-check:focus-within{outline:2px solid var(--wd-blue);outline-offset:2px}
+#personal-web .buy-compare-results>.buy-card{padding:12px;margin:0 0 8px}
+#personal-web .buy-compare-results .buy-card>.buy-caption{margin:5px 0 7px;line-height:1.4}
+#personal-web .buy-compare-results .buy-card>.buy-btn{height:40px;min-height:40px;margin:6px 0 0;padding:6px 8px}
+#personal-web .buy-price-layout>.buy-price-controls{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+#personal-web .buy-apartment-section,#personal-web .buy-price-entry{background:#fff;border:1px solid var(--wd-line);border-radius:14px;padding:12px;min-width:0}
+#personal-web .buy-apartment-section>.buy-price-selector{margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+#personal-web .buy-apartment-section .buy-selector-name{flex:1 1 0;flex-wrap:nowrap;min-width:0}
+#personal-web .buy-apartment-section .buy-selector-head{flex-wrap:nowrap;align-items:center;gap:6px}
+#personal-web .buy-apartment-section .buy-selector-head>.buy-change{height:var(--buy-action-size);min-height:var(--buy-action-size);border-radius:8px;flex:none}
+#personal-web .buy-apartment-section>.buy-picker:not(:empty){margin:10px 0 0;padding:10px 0 0;border:0;border-top:1px solid var(--wd-line)}
+#personal-web .buy-apartment-section .buy-picker .buy-tabs{margin:0 0 8px}
+#personal-web .buy-picker-footer{display:flex;align-items:center;justify-content:flex-end;margin:6px 0 0}
+#personal-web .buy-picker-footer>.buy-picker-close{height:var(--buy-action-size);min-height:var(--buy-action-size);width:auto;min-width:56px;padding:5px 12px;border-radius:8px}
+#personal-web .buy-price-entry{display:flex;flex-direction:column;gap:8px}
+#personal-web .buy-price-entry>.buy-field{margin:0;gap:4px}
+#personal-web .buy-price-entry>.buy-primary{width:100%;height:44px;min-height:44px;margin:0}
+#personal-web .buy-price-entry>.buy-status{margin:0;line-height:1.35}
+#personal-web .buy-price-entry>.buy-status:empty{display:none}
+@media(max-width:360px){#personal-web .buy-result-toolbar .buy-result-sort{font-size:11px;padding:4px}#personal-web .buy-result-head{gap:4px}#personal-web .buy-result-actions{gap:3px}#personal-web .buy-result-head>.buy-name{gap:4px}#personal-web .buy-result-head>.buy-name>strong{font-size:12px}#personal-web .buy-compare-form>.buy-field>select,#personal-web .buy-compare-form>.buy-field>input,#personal-web .buy-district-picker>summary{font-size:12px}}
