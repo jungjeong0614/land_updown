@@ -1,4 +1,4 @@
-import {mountBuy} from './buy-ui-web.js?v=20261209-11';
+import {mountBuy} from './buy-ui-web.js?v=20261210-03';
 import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers,upsertHome,sortFavorites} from './personal-data.js?v=ui-2';
 const $=id=>document.getElementById(id), root=$('personal-web'), search=$('search'), bridge=window.landWebBridge;
 const STORE='land_updown_web_personal_v1', cap=30, ld=LandData, approx=bridge.approx;

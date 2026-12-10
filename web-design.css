@@ -201,3 +201,22 @@ main:has(.portal-nav) .market-card{height:100%;justify-content:center;gap:4px}
  #personal-web .pw-list-toolbar{gap:4px}
  #personal-web .pw-list-toolbar>.pw-button,#personal-web .pw-list-toolbar>select{font-size:10px;padding:4px}
 }
+
+/* Web-only purchase comparison multi-select; native checkboxes and compact spacing. */
+#personal-web .buy-form .buy-district-field{align-self:start;min-width:0}
+#personal-web .buy-district-picker{min-width:0;max-width:100%;font-weight:500}
+#personal-web .buy-district-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:40px;padding:6px 8px;border:1px solid var(--wd-line);background:#f9fafb;border-radius:10px;cursor:pointer;font-size:13px;line-height:1.3;word-break:keep-all}
+#personal-web .buy-district-picker>summary::after{content:'⌄';flex:none}
+#personal-web .buy-district-picker[open]>summary::after{content:'⌃'}
+#personal-web .buy-district-picker>summary::-webkit-details-marker{display:none}
+#personal-web .buy-district-options{display:grid;grid-template-columns:minmax(0,1fr);max-height:232px;overflow:auto;padding:5px;border:1px solid var(--wd-line);border-radius:8px;background:white;margin-top:5px;gap:3px;overscroll-behavior:contain}
+#personal-web .buy-district-picker>.buy-btn{display:block;width:100%;min-height:34px;margin-top:4px;padding:5px}
+#personal-web .buy-area-field{grid-column:1/-1;border:0;padding:0;margin:0;min-width:0}
+#personal-web .buy-area-field legend{font-size:12px;font-weight:600;margin-bottom:4px;padding:0}
+#personal-web .buy-area-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#personal-web .buy-multi-option{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;min-height:34px;padding:5px 6px;line-height:1.3;word-break:keep-all;border-radius:7px;color:var(--wd-navy);cursor:pointer;font-size:12px}
+#personal-web .buy-area-options .buy-multi-option{justify-content:center;border:1px solid var(--wd-line);background:#f7f8fa;min-height:40px;padding:5px 3px}
+#personal-web .buy-multi-option:has(input:checked){background:var(--wd-soft);color:var(--wd-navy);font-weight:600}
+#personal-web .buy-area-options .buy-multi-option:has(input:checked){border-color:var(--wd-blue);background:var(--wd-soft)}
+#personal-web .buy-multi-option input[type=checkbox]{width:15px;height:15px;min-height:0;min-width:15px;max-width:15px;padding:0;margin:0;flex:none;accent-color:var(--wd-blue)}
+@media(max-width:480px){#personal-web .buy-area-options{grid-template-columns:repeat(3,minmax(0,1fr))}#personal-web .buy-area-options .buy-multi-option{font-size:11px}#personal-web .buy-district-picker>summary{font-size:12px}}
