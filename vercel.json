@@ -8,7 +8,8 @@
       "dev-web-20261209-12": false,
       "dev-web-20261209-13": false,
       "dev-web-20261209-14": false,
-      "dev-web-20261210-01": false
+      "dev-web-20261210-01": false,
+      "dev-molit-retry-20261210": false
     }
   },
   "rewrites": [

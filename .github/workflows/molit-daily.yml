@@ -1,7 +1,11 @@
 name: Daily MOLIT public data update
 on:
   schedule:
-    - cron: '0 21 * * *'
+    # KST 06:07, 06:47, 08:13, 10:37, 14:17. Skip collection after a successful daily publish.
+    - cron: '7,47 21 * * *'
+    - cron: '13 23 * * *'
+    - cron: '37 1 * * *'
+    - cron: '17 5 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,13 +19,33 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Check whether today's verified snapshot already exists
+        id: freshness
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --depth=1 origin refs/heads/molit-data
+          git show FETCH_HEAD:data/live/manifest.json > "$RUNNER_TEMP/molit-current.json"
+          needed=$(node scripts/molit-refresh-needed.cjs "$RUNNER_TEMP/molit-current.json")
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          if [[ "$needed" == "false" ]]; then echo "Today's verified snapshot is already published; skipping collection."; fi
       - uses: actions/setup-python@v5
+        if: steps.freshness.outputs.needed == 'true'
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s scripts -p test_collect_molit.py
+      - name: Check collection and daily freshness rules
+        if: steps.freshness.outputs.needed == 'true'
+        run: |
+          node --test scripts/test-molit-refresh-needed.cjs
+          python -m unittest discover -s scripts -p test_collect_molit.py
       - name: Collect complete recent three months
+        if: steps.freshness.outputs.needed == 'true'
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
         run: python scripts/collect_molit.py --capital --months 3 --output staging/molit-capital
       - name: Verify and atomically publish
+        if: steps.freshness.outputs.needed == 'true'
         run: bash scripts/publish_molit.sh
