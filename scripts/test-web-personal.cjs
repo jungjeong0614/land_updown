@@ -14,7 +14,7 @@ test('consent-gated events and admin reports, no personal event parameters',()=>
  const js=fs.readFileSync('public/personal-web.js','utf8'),html=fs.readFileSync('public/index.html','utf8'),api=fs.readFileSync('api/admin/analytics.js','utf8'),admin=fs.readFileSync('public/admin-analytics.js','utf8');
  assert.ok(js.includes('const track=(n,params)=>window.landEvent?.(n,params)'));
  assert.ok(html.includes('if(enabled&&window.gtag)'));
- for(const e of ['favorite_view','favorite_add','favorite_remove','my_home_view','my_home_add','my_home_edit','my_home_remove','peer_comparison_view','peer_filter_change','peer_more_view','peer_naver_click','favorite_naver_click','search_my_home_click']){assert.ok(js.includes(e)&&api.includes(e)&&admin.includes(e),e);}
+ for(const e of ['favorite_view','favorite_add','favorite_remove','my_home_view','my_home_add','my_home_edit','my_home_remove','peer_comparison_view','peer_filter_change','peer_more_view','peer_naver_click','favorite_naver_click','my_home_naver_click','search_my_home_click']){assert.ok(js.includes(e)&&api.includes(e)&&admin.includes(e),e);}
  assert.ok(fs.readFileSync('public/admin.html','utf8').includes('id="a-personal"'));
  assert.ok(!fs.existsSync('public/api'));
 });
@@ -73,3 +73,5 @@ test('web price band ranges and web-only buy UI',()=>{const source=searchSource(
  test('Myeongil GS search alias is limited to the specified complex',()=>{const source=searchSource(),code=source.slice(source.indexOf('function naverSearchLink('),source.indexOf('function naverSearchLink(')+source.slice(source.indexOf('function naverSearchLink(')).indexOf('\n'));const link=new Function(code+';return naverSearchLink')();const x={province:'seoul',gu:'강동구',dong:'명일동',name:'명일지에스아파트'};const q=a=>new URL(link(a)).searchParams.get('q');assert.equal(q(x),'명일동 명일gs');assert.equal(q({...x,name:'명일지에스'}),'명일동 명일gs');assert.equal(q({...x,dong:'고덕동'}),'고덕동 명일지에스');assert.equal(q({...x,name:'명일삼익아파트'}),'명일동 명일삼익');assert.equal(q({...x,gu:'송파구'}),'명일동 명일지에스');});
 
 test('purchase menu labels change without changing apartment picker label or routes',()=>{const web=fs.readFileSync('public/personal-web.js','utf8'),ui=fs.readFileSync('public/buy-ui-web.js','utf8');assert.ok(web.includes("title('아파트 찾기')"));assert.ok(ui.includes("['compare','예산별 비교']")&&ui.includes("['price','매수 적정가 비교']"));assert.ok(web.includes("button('매수 적정가 비교'"));});
+
+test('registered home Naver button shares existing resolver and tracks only a click',()=>{const js=fs.readFileSync('public/personal-web.js','utf8');assert.ok(js.includes("nameRow.append(title(a.n));if(kind==='favorites'||kind==='home'){const naver="));assert.ok(js.includes("bridge.naverLink({province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j})"));assert.ok(js.includes("if(kind==='home')track('my_home_naver_click');else track('favorite_naver_click');window.open(href,'_blank','noopener,noreferrer')"));});
