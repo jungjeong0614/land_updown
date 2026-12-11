@@ -16,7 +16,8 @@
       "dev-web-20261210-06": false,
       "dev-web-20261210-07": false,
       "dev-web-20261210-08": false,
-      "dev-seo-20261211-naver": false
+      "dev-seo-20261211-naver": false,
+      "dev-seo-20261211-ai": false
     }
   },
   "rewrites": [
