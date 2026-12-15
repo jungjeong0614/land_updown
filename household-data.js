@@ -1,28 +1,39 @@
-// Verified public complex information; no external API or credentials in the browser.
+// Verified public complex metadata; fetch only a local static JSON file.
 const provinces=new Set(['seoul','gyeonggi','incheon']);
 const normalize=s=>String(s??'').normalize('NFC').trim().replace(/\s+/g,'');
+const region=(p,g)=>p==='gyeonggi'?normalize(g).replace(/^(수원|성남|안양|부천|안산|고양|용인|화성)(?:시)?([가-힣]+구)$/,'$1시$2'):normalize(g);
 const name=s=>normalize(s).replace(/아파트$/,'');
 const lot=s=>{const t=normalize(s);return /^\d+(?:-\d+)?$/.test(t)?t.split('-').map(Number).join('-').replace(/-0$/,''):'';};
-export function householdKey(p,g,d,j,n){const fields=[p,normalize(g),normalize(d),lot(j),name(n)];return provinces.has(p)&&fields.every(Boolean)?JSON.stringify(fields):'';}
+export function householdKey(p,g,d,j,n){const fields=[p,region(p,g),normalize(d),lot(j),name(n)];return provinces.has(p)&&fields.every(Boolean)?JSON.stringify(fields):'';}
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&s>='1900-01-01'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 export function householdIndex(data){
- if(data?.schema!==1||!Array.isArray(data.rows)||data.rows.length>150000)throw Error('Invalid household data');
+ if(data?.schema!==2||!Array.isArray(data.rows)||data.rows.length>150000)throw Error('Invalid complex metadata');
  const index=new Map(),conflicts=new Set();
  for(const r of data.rows){
-  if(!Array.isArray(r)||r.length!==7||!r.slice(0,5).every(x=>typeof x==='string'&&x.length>0&&x.length<=200)||!Number.isSafeInteger(r[5])||r[5]<1||r[5]>100000||!['reb','bucheon'].includes(r[6]))throw Error('Invalid household row');
-  const k=householdKey(...r.slice(0,5));if(!k)throw Error('Invalid household identity');
-  if(conflicts.has(k))continue;
-  if(index.has(k)&&index.get(k).count!==r[5]){index.delete(k);conflicts.add(k);continue;}
-  index.set(k,{count:r[5],source:r[6]});
+  if(!Array.isArray(r)||r.length!==8||!r.slice(0,5).every(x=>typeof x==='string'&&x.length>0&&x.length<=200)||(r[5]!==null&&(!Number.isSafeInteger(r[5])||r[5]<1||r[5]>100000))||!['reb','bucheon'].includes(r[6])||(r[7]!==null&&(!validDate(r[7])||r[7]>data.source_date))||(r[5]===null&&r[7]===null))throw Error('Invalid complex row');
+  const k=householdKey(...r.slice(0,5));if(!k)throw Error('Invalid complex identity');if(conflicts.has(k))continue;
+  const old=index.get(k);if(old&&(old.count!==r[5]||old.approved!==r[7])){index.delete(k);conflicts.add(k);continue;}
+  index.set(k,{count:r[5],source:r[6],approved:r[7]});
  }
  return index;
 }
-export function householdFor(index,a){return index?.get(householdKey(a.pr,a.g,a.d,a.j,a.n))||null;}
+export function householdFor(index,a){
+ const exact=index?.get(householdKey(a.pr,a.g,a.d,a.j,a.n));if(exact)return exact;
+ // Only explicitly known administrative changes. Preserve exact legal dong, lot and name.
+ const g=region(a.pr,a.g),aliases=a.pr==='gyeonggi'&&/^화성시(?:만세구|효행구|병점구|동탄구)$/.test(g)?['화성시']:a.pr==='incheon'?({'제물포구':['중구','동구'],'영종구':['중구'],'서해구':['서구'],'검단구':['서구']}[g]||[]):[];
+ const hits=aliases.map(x=>index?.get(householdKey(a.pr,x,a.d,a.j,a.n))).filter(Boolean);
+ return hits.length===1?hits[0]:null;
+}
+export function approvalLabel(date,now=new Date()){
+ if(!validDate(date))return '';const year=new Date(now.getTime()+9*3600000).getUTCFullYear(),approved=Number(date.slice(0,4));if(year<approved)return '';
+ return date.slice(0,7).replace('-','.')+'('+(year-approved+1)+'년차)';
+}
 let pending=null,loaded=null;
 export function loadHouseholds(){
  if(loaded)return Promise.resolve(loaded);if(pending)return pending;
  pending=(async()=>{try{
   const r=await fetch('/data/complex-households.json?v=20261215-05',{credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(2500)});
-  if(!r.ok)throw Error('Household data unavailable');const text=await r.text();if(text.length>16000000)throw Error('Household data too large');
+  if(!r.ok)throw Error('Complex metadata unavailable');const text=await r.text();if(text.length>16000000)throw Error('Complex metadata too large');
   loaded=householdIndex(JSON.parse(text));return loaded;
  }catch{return new Map();}finally{pending=null;}})();return pending;
 }

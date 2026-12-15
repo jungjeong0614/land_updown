@@ -1,5 +1,5 @@
 import {apartmentKey,fromRaw,purchaseAmount} from './personal-data.js';
-import {loadHouseholds,householdFor} from './household-data.js?v=20261215-05';
+import {loadHouseholds,householdFor,approvalLabel} from './household-data.js?v=20261215-05';
 import {monthsBefore,buyRange,buyStats,buyCandidates,sizeBand,sortBuy,priceDifference,findBuyRow} from './buy-core.js';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
 const btn=(text,fn,cls='buy-btn')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
@@ -42,7 +42,7 @@ export function mountBuy(root,{ld,approx,fallback,naver,getFavorites,toggleFavor
  const active=id=>alive&&id===revision;
  const asOf=()=>Number(ld.latestDate(fallback).replace(/\./g,''));
  const place=a=>ld.labels[a.pr]+' '+a.g+' '+a.d+' · 전용 '+a.a+'㎡ · 약 '+a.p+'평';
- const cardCaption=a=>{const node=el('p',place(a),'buy-caption'),h=householdFor(households,a);if(h){const count=el('span',' · '+h.count.toLocaleString('ko-KR')+'세대');count.title=h.source==='bucheon'?'세대수 출처: 부천시 공동주택관리 정보나눔터':'세대수 출처: 한국부동산원 공동주택 단지 식별정보';node.append(count);}return node;};
+ const cardCaption=a=>{const node=el('p',place(a),'buy-caption'),h=householdFor(households,a);if(h){const labels=[];if(h.count!==null)labels.push(h.count.toLocaleString('ko-KR')+'세대');const approved=approvalLabel(h.approved);if(approved)labels.push(approved);if(labels.length){const meta=el('span',' · '+labels.join(' · '));meta.title='출처: 한국부동산원 공동주택 단지 식별정보 · 사용승인일 기준';node.append(meta);}}return node;};
  const findKey=a=>apartmentKey(a);
  const heading=el('div',undefined,'buy-tabs'),content=el('div',undefined,'buy-content');root.replaceChildren(heading,content);root.classList.add('buy-ui');
  function change(m,a){revision++;mode=m;if(a){selectedApartment=a;ask='';}render();}

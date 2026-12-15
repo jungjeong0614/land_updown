@@ -1,8 +1,8 @@
 {
-  "schema": 1,
+  "schema": 2,
   "coverage": "verified_seed_only",
+  "source_date": "2026-08-31",
   "sources": {
-    "bucheon": "https://apt.bucheon.go.kr/site/program/apt/new_view?apt_seq=142&dutyyn=Y&menuid=160001001",
     "reb": "https://www.data.go.kr/data/15106861/fileData.do"
   },
   "rows": [
@@ -13,7 +13,8 @@
       "411",
       "동부센트레빌3단지",
       432,
-      "bucheon"
+      "reb",
+      "2006-07-27"
     ]
   ]
 }

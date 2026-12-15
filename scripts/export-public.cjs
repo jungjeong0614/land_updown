@@ -17,7 +17,8 @@ fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:sr
 require('./build-seoul-shards.cjs').buildSeoulShards(root,out);
 require('./generate-seo-reports.cjs').exportReports(root,out);
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);
-if(!fs.existsSync(path.join(out,'data','complex-households.json')))throw Error('Missing household data');
+const complexInfo=JSON.parse(fs.readFileSync(path.join(out,'data','complex-households.json'),'utf8'));
+if(complexInfo.schema!==2||complexInfo.coverage!=='reb_csv'||complexInfo.rows.length<10000||!['seoul','gyeonggi','incheon'].every(p=>complexInfo.rows.some(r=>r[0]===p)))throw Error('Full verified capital-region complex data required before deployment');
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');
 for(const privatePath of ['db','lib','scripts','api','vercel.json','.git'])if(fs.existsSync(path.join(out,privatePath)))throw Error('Unexpected private path '+privatePath);
 console.log('Public static files exported; API handlers remain in project root.');
