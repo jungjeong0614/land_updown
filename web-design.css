@@ -259,3 +259,11 @@ main:has(.portal-nav) .market-card{height:100%;justify-content:center;gap:4px}
 #personal-web .buy-price-entry>.buy-status{margin:0;line-height:1.35}
 #personal-web .buy-price-entry>.buy-status:empty{display:none}
 @media(max-width:360px){#personal-web .buy-result-toolbar .buy-result-sort{font-size:11px;padding:4px}#personal-web .buy-result-head{gap:4px}#personal-web .buy-result-actions{gap:3px}#personal-web .buy-result-head>.buy-name{gap:4px}#personal-web .buy-result-head>.buy-name>strong{font-size:12px}#personal-web .buy-compare-form>.buy-field>select,#personal-web .buy-compare-form>.buy-field>input,#personal-web .buy-district-picker>summary{font-size:12px}}
+
+/* Complex conditions stay on one compact row at every screen width. */
+#search .controls.complex-filter-pair,#personal-web .buy-complex-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;min-width:0;width:100%}
+#search .controls.complex-filter-pair{margin:8px 0 0}
+#personal-web .buy-complex-filter-row{grid-column:1/-1}
+#search .complex-filter-pair>label,#personal-web .buy-complex-filter-row>.buy-field{min-width:0;width:100%;margin:0;gap:4px;font-size:12px;line-height:1.4}
+#search .complex-filter-pair select,#personal-web .buy-complex-filter-row select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:40px;min-height:40px;padding:6px 8px;border:1px solid #ccd6e1;border-radius:10px;background:#fff;color:var(--wd-navy);font-size:13px;line-height:1.35}
+@media(max-width:480px){#search .complex-filter-pair select,#personal-web .buy-complex-filter-row select{font-size:12px}}

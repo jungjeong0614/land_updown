@@ -24,9 +24,22 @@ export function householdFor(index,a){
  const hits=aliases.map(x=>index?.get(householdKey(a.pr,x,a.d,a.j,a.n))).filter(Boolean);
  return hits.length===1?hits[0]:null;
 }
+export function buildingAge(date,now=new Date()){
+ if(!validDate(date))return null;const year=new Date(now.getTime()+9*3600000).getUTCFullYear(),approved=Number(date.slice(0,4));return year>=approved?year-approved+1:null;
+}
 export function approvalLabel(date,now=new Date()){
- if(!validDate(date))return '';const year=new Date(now.getTime()+9*3600000).getUTCFullYear(),approved=Number(date.slice(0,4));if(year<approved)return '';
- return date.slice(0,7).replace('-','.')+'('+(year-approved+1)+'년차)';
+ const age=buildingAge(date,now);return age===null?'':date.slice(0,7).replace('-','.')+'('+age+'년차)';
+}
+export const householdOptions=Object.freeze([["all","전체"],["100","100세대 이상"],["300","300세대 이상"],["500","500세대 이상"],["1000","1,000세대 이상"],["2000","2,000세대 이상"]].map(Object.freeze));
+export const ageOptions=Object.freeze([["all","전체"],["le5","5년차 이하"],["le10","10년차 이하"],["le15","15년차 이하"],["le20","20년차 이하"],["le30","30년차 이하"],["ge31","31년차 이상"]].map(Object.freeze));
+export function complexFiltersActive(min,age){return min!=='all'||age!=='all';}
+export function matchesComplexFilters(index,a,min='all',age='all',now=new Date()){
+ if(!householdOptions.some(x=>x[0]===min)||!ageOptions.some(x=>x[0]===age))return false;
+ if(!complexFiltersActive(min,age))return true;
+ const h=householdFor(index,a);if(!h)return false;
+ if(min!=='all'&&(!Number.isSafeInteger(h.count)||h.count<Number(min)))return false;
+ if(age!=='all'){const years=buildingAge(h.approved,now);if(years===null)return false;if(age==='ge31'?years<31:years>Number(age.slice(2)))return false;}
+ return true;
 }
 export function complexMetadataLabel(index,a,now=new Date()){
  const h=householdFor(index,a);if(!h)return '';const labels=[];
