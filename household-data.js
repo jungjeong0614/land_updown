@@ -28,6 +28,12 @@ export function approvalLabel(date,now=new Date()){
  if(!validDate(date))return '';const year=new Date(now.getTime()+9*3600000).getUTCFullYear(),approved=Number(date.slice(0,4));if(year<approved)return '';
  return date.slice(0,7).replace('-','.')+'('+(year-approved+1)+'년차)';
 }
+export function complexMetadataLabel(index,a,now=new Date()){
+ const h=householdFor(index,a);if(!h)return '';const labels=[];
+ if(h.count!==null)labels.push(h.count.toLocaleString('ko-KR')+'세대');
+ const approved=approvalLabel(h.approved,now);if(approved)labels.push(approved);
+ return labels.join(' · ');
+}
 let pending=null,loaded=null;
 export function loadHouseholds(){
  if(loaded)return Promise.resolve(loaded);if(pending)return pending;
