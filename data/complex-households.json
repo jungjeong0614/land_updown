@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "coverage": "verified_seed_only",
+  "sources": {
+    "bucheon": "https://apt.bucheon.go.kr/site/program/apt/new_view?apt_seq=142&dutyyn=Y&menuid=160001001",
+    "reb": "https://www.data.go.kr/data/15106861/fileData.do"
+  },
+  "rows": [
+    [
+      "gyeonggi",
+      "부천시 원미구",
+      "역곡동",
+      "411",
+      "동부센트레빌3단지",
+      432,
+      "bucheon"
+    ]
+  ]
+}
