@@ -7,6 +7,13 @@ on:
     - cron: '37 1 * * *'
     - cron: '17 5 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/molit-daily.yml'
+      - 'scripts/seo-live.cjs'
+      - 'scripts/generate-seo-reports.cjs'
+      - 'scripts/publish-seo-reports.sh'
 permissions:
   contents: write
 concurrency:
@@ -16,9 +23,12 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Bootstrap or repair search reports from the last verified snapshot
+        continue-on-error: true
+        run: bash scripts/publish-seo-reports.sh
       - name: Check whether today's verified snapshot already exists
         id: freshness
         shell: bash
@@ -49,3 +59,6 @@ jobs:
       - name: Verify and atomically publish
         if: steps.freshness.outputs.needed == 'true'
         run: bash scripts/publish_molit.sh
+      - name: Refresh search reports after verified data publication
+        if: always() && steps.freshness.outputs.needed == 'true'
+        run: bash scripts/publish-seo-reports.sh

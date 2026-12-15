@@ -17,10 +17,27 @@
       "dev-web-20261210-07": false,
       "dev-web-20261210-08": false,
       "dev-seo-20261211-naver": false,
-      "dev-seo-20261211-ai": false
+      "dev-seo-20261211-ai": false,
+      "dev-seo-live-20261215": false
     }
   },
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo-report?file=sitemap.xml"
+    },
+    {
+      "source": "/apartment-rankings.html",
+      "destination": "/api/seo-report?file=apartment-rankings.html"
+    },
+    {
+      "source": "/ranking-:slug([a-z0-9-]+).html",
+      "destination": "/api/seo-report?file=ranking-:slug.html"
+    },
+    {
+      "source": "/market-month-:month([0-9]{6}).html",
+      "destination": "/api/seo-report?file=market-month-:month.html"
+    },
     {
       "source": "/admin",
       "destination": "/admin.html"
@@ -30,7 +47,7 @@
       "destination": "/api/live-data?file=:file"
     }
   ],
-  "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs",
+  "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs && node scripts/seo-live.cjs build",
   "outputDirectory": "public",
   "headers": [
     {
@@ -125,6 +142,20 @@
           "value": "nosniff"
         }
       ]
+    },
+    {
+      "source": "/seo-snapshot/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/seo-report.js": {
+      "includeFiles": "market.html"
+    }
+  }
 }
