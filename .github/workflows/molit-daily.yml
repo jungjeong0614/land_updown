@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Check whether today's verified snapshot already exists
         id: freshness
         shell: bash
@@ -32,7 +32,7 @@ jobs:
           needed=$(node scripts/molit-refresh-needed.cjs "$RUNNER_TEMP/molit-current.json")
           echo "needed=$needed" >> "$GITHUB_OUTPUT"
           if [[ "$needed" == "false" ]]; then echo "Today's verified snapshot is already published; skipping collection."; fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         if: steps.freshness.outputs.needed == 'true'
         with:
           python-version: '3.12'
