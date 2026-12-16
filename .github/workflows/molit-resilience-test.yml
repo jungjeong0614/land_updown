@@ -21,5 +21,6 @@ jobs:
       - run: python -m unittest discover -s scripts -p test_collect_molit.py
       - run: node --test scripts/test-molit-refresh-needed.cjs scripts/test-molit-verify-live.cjs scripts/test-admin-data.cjs scripts/test-live-api.cjs scripts/test-live-loader.cjs scripts/test-seo-live.cjs
       - run: node --test toss-app/scripts/*.test.mjs
-      - run: node scripts/generate-market.cjs && node scripts/export-public.cjs && node scripts/seo-live.cjs build
+      - run: node scripts/generate-market.cjs && node scripts/export-public.cjs
       - run: node --test scripts/test-web-personal.cjs
+      - run: node scripts/seo-live.cjs build
