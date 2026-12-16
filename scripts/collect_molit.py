@@ -5,11 +5,14 @@ import datetime as dt
 import json
 import os
 import pathlib
+import hashlib
+import random
 import re
 import sys
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
@@ -32,6 +35,50 @@ GYEONGGI = {
 INCHEON = {"28125":"제물포구","28155":"영종구","28177":"미추홀구","28185":"연수구","28200":"남동구","28237":"부평구","28245":"계양구","28275":"서해구","28290":"검단구","28710":"강화군","28720":"옹진군"}
 REGIONS={"seoul":SEOUL,"gyeonggi":GYEONGGI,"incheon":INCHEON}
 PAGE_SIZE = 1000
+MAX_ATTEMPTS = 8
+REQUEST_PAUSE = .4
+KST = ZoneInfo("Asia/Seoul")
+CHECKPOINT_MAX_AGE = dt.timedelta(hours=6)
+
+class ApiError(ValueError):
+    def __init__(self, code):
+        self.code = code if code and code.isdigit() else "unknown"
+        super().__init__("API response code " + self.code)
+
+class CollectError(RuntimeError):
+    def __init__(self, kind):
+        self.kind = kind
+        super().__init__(kind)
+
+def utcnow():
+    return dt.datetime.now(dt.timezone.utc)
+
+def atomic_json(path, obj):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(path)
+
+def error_kind(err):
+    if isinstance(err, CollectError):
+        return err.kind
+    if isinstance(err, urllib.error.HTTPError):
+        if err.code == 429:
+            return "rate_limit"
+        if err.code in (401, 403):
+            return "auth"
+        return "connection" if err.code >= 500 or err.code == 408 else "api_response"
+    if isinstance(err, ApiError):
+        if err.code == "22":
+            return "rate_limit"
+        if err.code in ("20", "30", "31", "32"):
+            return "auth"
+        return "api_response"
+    if isinstance(err, (OSError, urllib.error.URLError, ET.ParseError)):
+        return "connection"
+    return "validation"
+
+def time_left(deadline):
+    return float("inf") if deadline is None else deadline - time.monotonic()
 
 def months(n, now=None):
     today = now or dt.datetime.now(ZoneInfo("Asia/Seoul")).date()
@@ -45,7 +92,7 @@ def parse_page(xml):
         result = root.findtext(".//returnReasonCode")
     if result not in ("00", "000", "0"):
         # Never print response bodies or URL (could contain credential).
-        raise ValueError("API response code " + (result if result and result.isdigit() else "unknown"))
+        raise ApiError(result)
     body = root.find("body")
     if body is None:
         raise ValueError("API body missing")
@@ -80,30 +127,39 @@ def normalize(item, code, ym, district):
         raise ValueError("invalid price or area")
     return (district, dong, name, area, lot), [int(date.strftime("%Y%m%d")), amount, floor, int(kind == "중개거래")]
 
-def fetch_page(key, code, ym, page):
+def fetch_page(key, code, ym, page, deadline=None):
     query = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD":code,"DEAL_YMD":ym,"pageNo":page,"numOfRows":PAGE_SIZE})
-    for attempt in range(3):
+    for attempt in range(MAX_ATTEMPTS):
+        remaining = time_left(deadline)
+        if remaining < 2:
+            raise CollectError("deadline")
         try:
-            with urllib.request.urlopen(ENDPOINT+"?"+query, timeout=45) as response:
+            with urllib.request.urlopen(ENDPOINT+"?"+query, timeout=min(30, remaining)) as response:
                 return parse_page(response.read())
         except Exception as err:
-            if attempt == 2:
-                raise RuntimeError(f"request failed ({type(err).__name__}) for {code}/{ym}, page {page}") from None
-            time.sleep(2 ** attempt)
+            kind = error_kind(err)
+            # Stop immediately on credential/quota errors. Never print request URLs.
+            if kind != "connection" or attempt == MAX_ATTEMPTS - 1:
+                raise CollectError(kind) from None
+            delay = min(60, 2 ** (attempt + 1)) + random.uniform(0, 1)
+            if time_left(deadline) <= delay + 2:
+                raise CollectError("deadline") from None
+            print(f"Retry {attempt+1}/{MAX_ATTEMPTS-1}: {code}/{ym}, page {page}, {kind}", flush=True)
+            time.sleep(delay)
 
-def collect(key, code, ym, district, province="seoul"):
-    total, first = fetch_page(key, code, ym, 1)
+def collect(key, code, ym, district, province="seoul", deadline=None):
+    total, first = fetch_page(key, code, ym, 1, deadline)
     items = list(first)
     page = 1
     while len(items) < total:
         page += 1
-        reported, batch = fetch_page(key, code, ym, page)
+        reported, batch = fetch_page(key, code, ym, page, deadline)
         if reported != total or not batch:
             raise ValueError("pagination count changed or page empty")
         items.extend(batch)
         if len(items) > total:
             raise ValueError("pagination overflow")
-        time.sleep(.15)
+        time.sleep(REQUEST_PAUSE)
     if len(items) != total:
         raise ValueError("incomplete API snapshot")
     groups = collections.defaultdict(list)
@@ -124,12 +180,120 @@ def collect(key, code, ym, district, province="seoul"):
     return {"schema":1,"province":province,"district_code":code,"district":district,"contract_month":ym,
             "source_count":total,"active_count":kept,"cancelled_count":cancelled,"rows":rows}
 
+def checkpoint_snapshot(output, entry, target, current):
+    pr, code, district, ym = target
+    try:
+        stamp = dt.datetime.fromisoformat(entry["at"])
+        # Never reuse data from a different Korean day or before today's cutoff.
+        stamp_kst = stamp.astimezone(KST)
+        current_kst = current.astimezone(KST)
+        if stamp_kst.date() != current_kst.date() or stamp_kst.hour < 6 or not dt.timedelta(0) <= current-stamp <= CHECKPOINT_MAX_AGE:
+            return None
+        raw = (output/f"{code}-{ym}.json").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+            return None
+        s = json.loads(raw)
+        if (s["schema"],s["province"],s["district_code"],s["district"],s["contract_month"]) != (1,pr,code,district,ym):
+            return None
+        counts = [s[k] for k in ("source_count","active_count","cancelled_count")]
+        if not all(type(n) is int and n >= 0 for n in counts) or counts[0] != counts[1]+counts[2]:
+            return None
+        if sum(len(r[5]) for r in s["rows"]) != counts[1] or any(r[0] != district or str(t[0])[:6] != ym for r in s["rows"] for t in r[5]):
+            return None
+        return s
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return None
+
+def collect_targets(key, output, targets, mode, resume=False, budget=32*60):
+    output.mkdir(parents=True, exist_ok=True)
+    (output/"summary.json").unlink(missing_ok=True)
+    checkpoint_path = output/"checkpoint.json"
+    day = utcnow().astimezone(KST).date().isoformat()
+    entries = {}
+    if resume:
+        try:
+            old = json.loads(checkpoint_path.read_text())
+            if old.get("schema")==1 and old.get("day")==day and old.get("mode")==mode and isinstance(old.get("entries"),dict):
+                entries = old["entries"]
+        except (OSError, ValueError, AttributeError):
+            pass
+    deadline = time.monotonic()+budget
+    complete = {}
+    resumed = set()
+    failures = {}
+    def progress(state, kind=None):
+        atomic_json(output/"progress.json", {"schema":1,"state":state,"total":len(targets),"completed":len(complete),"failed":len(failures),"reason":kind, "at":utcnow().isoformat()})
+    pending = []
+    for target in targets:
+        pr, code, district, ym = target
+        name = f"{code}-{ym}"
+        s = checkpoint_snapshot(output,entries.get(name,{}),target,utcnow()) if resume else None
+        if s is not None:
+            complete[target] = s
+            resumed.add(target)
+        else:
+            entries.pop(name,None)
+            pending.append(target)
+    atomic_json(checkpoint_path,{"schema":1,"day":day,"mode":mode,"entries":entries})
+    progress("running")
+    print(f"Resume: {len(complete)}/{len(targets)} verified same-day partitions",flush=True)
+    for pass_no in range(2):
+        consecutive = 0
+        for target in pending:
+            pr, code, district, ym = target
+            try:
+                if time_left(deadline) < 2: raise CollectError("deadline")
+                if utcnow().astimezone(KST).date().isoformat() != day: raise CollectError("day_changed")
+                s = collect(key,code,ym,district,pr,deadline)
+                if mode=="smoke" and s["source_count"]==0: raise CollectError("validation")
+                name = f"{code}-{ym}"
+                path = output/(name+".json")
+                atomic_json(path,s)
+                entries[name] = {"at":utcnow().isoformat(),"sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
+                atomic_json(checkpoint_path,{"schema":1,"day":day,"mode":mode,"entries":entries})
+                complete[target] = s
+                failures.pop(target,None)
+                consecutive=0
+                progress("running")
+                print(json.dumps({k:v for k,v in s.items() if k!="rows"},ensure_ascii=False),flush=True)
+                time.sleep(REQUEST_PAUSE)
+            except Exception as err:
+                kind=error_kind(err)
+                failures[target]=kind
+                consecutive+=1
+                progress("running",kind)
+                print(f"Partition incomplete: {code}/{ym}: {kind}",flush=True)
+                # A widespread outage or exhausted quota must not flood the source.
+                if kind in ("auth","rate_limit","deadline","day_changed") or consecutive>=3:
+                    progress("failed",kind)
+                    raise CollectError(kind) from None
+        pending = [t for t in targets if t not in complete]
+        if not pending:
+            break
+    if len(complete)!=len(targets):
+        kind=next(iter(failures.values()),"validation")
+        progress("failed",kind)
+        raise CollectError(kind)
+    if utcnow().astimezone(KST).date().isoformat()!=day:
+        progress("failed","day_changed")
+        raise CollectError("day_changed")
+    # Recheck age at publication: a long-running recovery may have crossed TTL.
+    if resume and any(checkpoint_snapshot(output,entries[f"{t[1]}-{t[3]}"],t,utcnow()) is None for t in resumed):
+        progress("failed","expired_checkpoint")
+        raise CollectError("expired_checkpoint")
+    summary=[{k:v for k,v in complete[t].items() if k!="rows"} for t in targets]
+    atomic_json(output/"summary.json",{"status":"success","mode":mode,"collected_at":utcnow().isoformat(),"partitions":summary})
+    progress("collected")
+    print(f"Validated {len(summary)} partitions; live data unchanged.",flush=True)
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--smoke",action="store_true")
     ap.add_argument("--capital",action="store_true",help="Collect all three provinces into staging")
     ap.add_argument("--months",type=int,default=3,choices=range(1,13))
     ap.add_argument("--output",default="staging/molit")
+    ap.add_argument("--resume",action="store_true",help="Reuse verified same-day partitions only")
+    ap.add_argument("--budget-seconds",type=int,default=32*60)
     args=ap.parse_args()
     key=os.environ.get("MOLIT_API_KEY","").strip()
     if not key:
@@ -142,21 +306,12 @@ def main():
     periods=months(2)[1:] if args.smoke else months(args.months)
     if args.capital and min(periods)<"202607":
         raise ValueError("Historical administrative code coverage before July 2026 needs separate validation")
-    summary=[]
-    for ym in periods:
-        for pr,code,district in targets:
-            snapshot=collect(key,code,ym,district,pr)
-            if args.smoke and snapshot["source_count"]==0:
-                raise ValueError("smoke test returned zero trades; fields could not be verified")
-            p=output/f"{code}-{ym}.json"
-            p.write_text(json.dumps(snapshot,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-            meta={k:v for k,v in snapshot.items() if k!="rows"}
-            summary.append(meta)
-            print(json.dumps(meta,ensure_ascii=False),flush=True)
-            time.sleep(.15)
-    report={"status":"success","mode":"smoke" if args.smoke else ("capital" if args.capital else "seoul"),"collected_at":dt.datetime.now(dt.timezone.utc).isoformat(),"partitions":summary}
-    (output/"summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(f"Validated {len(summary)} partitions; live data unchanged.",flush=True)
+    mode="smoke" if args.smoke else ("capital" if args.capital else "seoul")
+    if args.resume and (not args.capital or args.smoke):
+        raise ValueError("Checkpoint reuse is only supported for capital collection")
+    if args.budget_seconds<1 or args.budget_seconds>35*60:
+        raise ValueError("Invalid collection budget")
+    collect_targets(key,output,[(pr,code,district,ym) for ym in periods for pr,code,district in targets],mode,args.resume,args.budget_seconds)
 
 if __name__=="__main__":
     try:

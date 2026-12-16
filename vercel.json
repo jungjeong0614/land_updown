@@ -23,7 +23,8 @@
       "dev-web-20261215-04": false,
       "dev-households-20261215": false,
       "dev-complex-meta-20261215-06": false,
-      "dev-complex-filters-20261215-07": false
+      "dev-complex-filters-20261215-07": false,
+      "dev-molit-resilience-20261216": false
     }
   },
   "rewrites": [

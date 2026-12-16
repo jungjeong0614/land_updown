@@ -1,6 +1,6 @@
 'use strict';
 const upstream='https://raw.githubusercontent.com/jungjeong0614/land_updown/molit-data/data/live/';
-const allowed=file=>file==='manifest.json'||/^(seoul|gyeonggi|incheon)-20\d{2}(0[1-9]|1[0-2])-[a-f0-9]{24}\.json$/.test(file);
+const allowed=file=>file==='manifest.json'||file==='health.json'||/^(seoul|gyeonggi|incheon)-20\d{2}(0[1-9]|1[0-2])-[a-f0-9]{24}\.json$/.test(file);
 module.exports=async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','*');
  res.setHeader('Access-Control-Allow-Methods','GET, HEAD, OPTIONS');
@@ -15,6 +15,16 @@ module.exports=async(req,res)=>{
   const bytes=Buffer.from(await r.arrayBuffer());
   if(bytes.length>3500000)throw Error('Dataset too large');
   if(file==='manifest.json'){const m=JSON.parse(bytes.toString('utf8'));if(m.schema!==1||m.source!=='MOLIT'||m.status!=='published'||!Array.isArray(m.partitions)||!m.partitions.length)throw Error('Unverified dataset');}
+  if(file==='health.json'){
+   const m=JSON.parse(bytes.toString('utf8'));
+   if(m.schema!==1||!['running','failed','verification_pending','verified'].includes(m.state)||!Number.isFinite(Date.parse(m.updated_at)))throw Error('Invalid health status');
+   const summary={schema:1,state:m.state,updated_at:m.updated_at};
+   for(const key of ['completed','total','failed'])summary[key]=Number.isInteger(m[key])&&m[key]>=0?m[key]:null;
+   summary.reason=['connection','rate_limit','auth','api_response','validation','deadline','day_changed','expired_checkpoint','pipeline','publish','verification'].includes(m.reason)?m.reason:null;
+   res.setHeader('Cache-Control','no-store');
+   if(req.method==='HEAD')return res.status(200).end();
+   return res.status(200).json(summary);
+  }
   res.setHeader('Content-Type','application/json; charset=utf-8');
   res.setHeader('Cache-Control',file==='manifest.json'?'public, max-age=0, s-maxage=60, stale-while-revalidate=120':'public, max-age=31536000, s-maxage=31536000, immutable');
   if(req.method==='HEAD')return res.status(200).end();

@@ -8,7 +8,7 @@ test('exported UI, shared logic and navigation',()=>{
  assert.ok(searchSource().includes('landWebBridge')&&searchSource().includes('land-results-rendered'));
  assert.equal(fs.readFileSync('public/personal-data.js','utf8'),fs.readFileSync('toss-app/src/personal-data.js','utf8'));
  assert.ok(js.includes("import {apartmentKey")&&js.includes("peerDefaults")&&js.includes("comparePeers"));
- for(const [,code] of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(code.trim())new vm.Script(code);}
+ for(const [,attrs,code] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){if(!code.trim())continue;if(/type\s*=\s*['\x22]application\/ld\+json['\x22]/i.test(attrs))JSON.parse(code);else new vm.Script(code);}
 });
 test('consent-gated events and admin reports, no personal event parameters',()=>{
  const js=fs.readFileSync('public/personal-web.js','utf8'),html=fs.readFileSync('public/index.html','utf8'),api=fs.readFileSync('api/admin/analytics.js','utf8'),admin=fs.readFileSync('public/admin-analytics.js','utf8');

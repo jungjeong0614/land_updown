@@ -1,0 +1,25 @@
+name: MOLIT recovery development validation
+on:
+  push:
+    branches: [dev-molit-resilience-20261216]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s scripts -p test_collect_molit.py
+      - run: node --test scripts/test-molit-refresh-needed.cjs scripts/test-molit-verify-live.cjs scripts/test-admin-data.cjs scripts/test-live-api.cjs scripts/test-live-loader.cjs scripts/test-seo-live.cjs
+      - run: node --test toss-app/scripts/*.test.mjs
+      - run: node scripts/generate-market.cjs && node scripts/export-public.cjs && node scripts/seo-live.cjs build
+      - run: node --test scripts/test-web-personal.cjs
