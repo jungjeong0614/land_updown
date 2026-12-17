@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import hashlib
+import http.client
 import random
 import re
 import sys
@@ -35,8 +36,9 @@ GYEONGGI = {
 INCHEON = {"28125":"제물포구","28155":"영종구","28177":"미추홀구","28185":"연수구","28200":"남동구","28237":"부평구","28245":"계양구","28275":"서해구","28290":"검단구","28710":"강화군","28720":"옹진군"}
 REGIONS={"seoul":SEOUL,"gyeonggi":GYEONGGI,"incheon":INCHEON}
 PAGE_SIZE = 1000
-MAX_ATTEMPTS = 8
-REQUEST_PAUSE = .4
+RETRY_DELAYS = (10, 30, 60, 120)
+MAX_ATTEMPTS = len(RETRY_DELAYS) + 1
+REQUEST_PAUSE = .75
 KST = ZoneInfo("Asia/Seoul")
 CHECKPOINT_MAX_AGE = dt.timedelta(hours=6)
 
@@ -73,9 +75,19 @@ def error_kind(err):
         if err.code in ("20", "30", "31", "32"):
             return "auth"
         return "api_response"
-    if isinstance(err, (OSError, urllib.error.URLError, ET.ParseError)):
+    if isinstance(err, (OSError, urllib.error.URLError, http.client.HTTPException, ET.ParseError)):
         return "connection"
     return "validation"
+
+def error_detail(err):
+    """Only log error types/codes, never request URLs or exception messages."""
+    if isinstance(err, urllib.error.HTTPError):
+        return f"HTTP_{err.code}"
+    if isinstance(err, ApiError):
+        return f"API_{err.code}"
+    if isinstance(err, urllib.error.URLError):
+        return f"URLError/{type(err.reason).__name__}"
+    return type(err).__name__
 
 def time_left(deadline):
     return float("inf") if deadline is None else deadline - time.monotonic()
@@ -135,16 +147,22 @@ def fetch_page(key, code, ym, page, deadline=None):
             raise CollectError("deadline")
         try:
             with urllib.request.urlopen(ENDPOINT+"?"+query, timeout=min(30, remaining)) as response:
-                return parse_page(response.read())
+                result = parse_page(response.read())
+            # Pace every successful page, including page 1 before page 2.
+            time.sleep(REQUEST_PAUSE)
+            return result
         except Exception as err:
             kind = error_kind(err)
+            detail = error_detail(err)
             # Stop immediately on credential/quota errors. Never print request URLs.
             if kind != "connection" or attempt == MAX_ATTEMPTS - 1:
+                print(f"Request stopped: {code}/{ym}, page {page}, {kind} ({detail})", flush=True)
                 raise CollectError(kind) from None
-            delay = min(60, 2 ** (attempt + 1)) + random.uniform(0, 1)
+            delay = RETRY_DELAYS[attempt] + random.uniform(0, 1)
             if time_left(deadline) <= delay + 2:
+                print(f"Retry budget exhausted: {code}/{ym}, page {page}, {kind} ({detail})", flush=True)
                 raise CollectError("deadline") from None
-            print(f"Retry {attempt+1}/{MAX_ATTEMPTS-1}: {code}/{ym}, page {page}, {kind}", flush=True)
+            print(f"Retry {attempt+1}/{MAX_ATTEMPTS-1}: {code}/{ym}, page {page}, {kind} ({detail}), wait {delay:.1f}s", flush=True)
             time.sleep(delay)
 
 def collect(key, code, ym, district, province="seoul", deadline=None):
@@ -159,7 +177,6 @@ def collect(key, code, ym, district, province="seoul", deadline=None):
         items.extend(batch)
         if len(items) > total:
             raise ValueError("pagination overflow")
-        time.sleep(REQUEST_PAUSE)
     if len(items) != total:
         raise ValueError("incomplete API snapshot")
     groups = collections.defaultdict(list)
@@ -256,7 +273,6 @@ def collect_targets(key, output, targets, mode, resume=False, budget=32*60):
                 consecutive=0
                 progress("running")
                 print(json.dumps({k:v for k,v in s.items() if k!="rows"},ensure_ascii=False),flush=True)
-                time.sleep(REQUEST_PAUSE)
             except Exception as err:
                 kind=error_kind(err)
                 failures[target]=kind
@@ -319,3 +335,4 @@ if __name__=="__main__":
     except Exception as e:
         print("Collection failed: "+str(e),file=sys.stderr)
         sys.exit(1)
+

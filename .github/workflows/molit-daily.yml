@@ -9,7 +9,7 @@ on:
       force:
         description: 'Force collection even if a verified snapshot is already published today'
         type: boolean
-        default: true
+        default: false
   push:
     branches: [main]
     paths:
@@ -119,3 +119,4 @@ jobs:
           else state=failed; fi
           if [[ "$PUBLISH" == "failure" ]]; then export MOLIT_HEALTH_REASON=publish; fi
           bash scripts/publish-molit-health.sh "$state"
+

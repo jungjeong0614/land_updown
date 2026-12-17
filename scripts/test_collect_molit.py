@@ -29,14 +29,55 @@ class RecoveryTest(unittest.TestCase):
     def test_network_retry_and_permanent_quota_abort(self):
         from unittest.mock import patch
         import http.client,urllib.error
-        with patch.object(self.c.urllib.request,"urlopen",side_effect=http.client.RemoteDisconnected()) as call,patch.object(self.c.time,"sleep"),patch.object(self.c.random,"uniform",return_value=0):
+        with patch.object(self.c.urllib.request,"urlopen",side_effect=http.client.RemoteDisconnected()) as call,patch.object(self.c.time,"sleep") as sleep,patch.object(self.c.random,"uniform",return_value=0):
             with self.assertRaisesRegex(self.c.CollectError,"connection"):
                 self.c.fetch_page("secret","11110","202612",1)
-            self.assertEqual(call.call_count,8)
+            self.assertEqual(call.call_count,5)
+            self.assertEqual([x.args[0] for x in sleep.call_args_list],[10,30,60,120])
         with patch.object(self.c.urllib.request,"urlopen",side_effect=urllib.error.HTTPError("secret",429,"quota",{},None)) as call:
             with self.assertRaisesRegex(self.c.CollectError,"rate_limit"):
                 self.c.fetch_page("secret","11110","202612",1)
             self.assertEqual(call.call_count,1)
+        with patch.object(self.c.urllib.request,"urlopen",side_effect=urllib.error.HTTPError("secret",403,"auth",{},None)) as call:
+            with self.assertRaisesRegex(self.c.CollectError,"auth"):
+                self.c.fetch_page("secret","11110","202612",1)
+            self.assertEqual(call.call_count,1)
+    def test_temporary_disconnect_recovers_and_paces_every_success(self):
+        from unittest.mock import patch, MagicMock
+        import http.client, io, contextlib
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=b"<response><header><resultCode>00</resultCode></header><body><totalCount>0</totalCount></body></response>"
+        with patch.object(self.c.urllib.request,"urlopen",side_effect=[http.client.RemoteDisconnected("secret"),response,response]) as call,patch.object(self.c.time,"sleep") as sleep,patch.object(self.c.random,"uniform",return_value=0),contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(self.c.fetch_page("secret","11110","202612",1),(0,[]))
+            self.assertEqual(self.c.fetch_page("secret","11110","202612",2),(0,[]))
+            self.assertEqual(call.call_count,3)
+            self.assertEqual([x.args[0] for x in sleep.call_args_list],[10,.75,.75])
+            self.assertIn("RemoteDisconnected",log.getvalue())
+            self.assertNotIn("secret",log.getvalue())
+    def test_only_failed_partition_retried_in_second_pass(self):
+        from unittest.mock import patch
+        import tempfile,pathlib,json
+        failures=0
+        def flaky(*args):
+            nonlocal failures
+            if args[1]=="11110" and failures==0:
+                failures+=1
+                raise self.c.CollectError("connection")
+            return self.snapshot(*args)
+        with tempfile.TemporaryDirectory() as directory:
+            out=pathlib.Path(directory)
+            with patch.object(self.c,"utcnow",return_value=self.now),patch.object(self.c,"collect",side_effect=flaky) as call,patch.object(self.c.time,"sleep"):
+                self.c.collect_targets("secret",out,self.targets,"capital",True)
+            self.assertEqual([x.args[1] for x in call.call_args_list],["11110","11140","11110"])
+            self.assertEqual(len(json.loads((out/"summary.json").read_text())["partitions"]),2)
+    def test_retry_does_not_run_past_budget(self):
+        from unittest.mock import patch
+        import http.client
+        with patch.object(self.c.urllib.request,"urlopen",side_effect=http.client.RemoteDisconnected()) as call,patch.object(self.c,"time_left",return_value=5),patch.object(self.c.time,"sleep") as sleep:
+            with self.assertRaisesRegex(self.c.CollectError,"deadline"):
+                self.c.fetch_page("secret","11110","202612",1,deadline=1)
+            self.assertEqual(call.call_count,1)
+            sleep.assert_not_called()
     def test_failed_partition_resumes_only_missing(self):
         from unittest.mock import patch
         import tempfile,pathlib,json
@@ -68,3 +109,4 @@ class RecoveryTest(unittest.TestCase):
         finally:outdir.cleanup()
 
 if __name__=="__main__": unittest.main()
+
