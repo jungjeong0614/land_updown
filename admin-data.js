@@ -23,11 +23,14 @@ let pending=null;
 async function health(){
  try{const r=await fetch('/data/live/health.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)return null;const h=await r.json();return h.schema===1&&Number.isFinite(Date.parse(h.updated_at))?h:null;}catch{return null;}
 }
+async function homeHealth(){
+ try{const start=performance.now(),r=await fetch('/',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(5000)});return {ms:Math.round(performance.now()-start),status:r.status,source:r.headers.get('X-Today-Snapshot'),date:r.headers.get('X-Today-Data-Date')};}catch{return null;}
+}
 function update(){
  if(pending)return pending;
  refresh.disabled=true;state.textContent='갱신 현황 확인 중…';
  pending=(async()=>{
-  const [,h]=await Promise.all([LandData.refreshLive(true),health()]);
+  const [,h,home]=await Promise.all([LandData.refreshLive(true),health(),homeHealth()]);
   const info=LandData.liveInfo(),m=info.manifest,now=Date.now(),start=cutoff(now);
   const date=m?Date.parse(m.collected_at):NaN, healthy=info.state==='published'&&Number.isFinite(date);
   const fresh=healthy&&date>=start&&date<=now;
@@ -45,6 +48,7 @@ function update(){
   if(running)parts.push('실패 지역 재수집 시 당일 체크포인트 사용');
   if(!fresh&&!running)parts.push('자동 갱신 또는 재시도 예약 확인');
   if(h)parts.push('상태 기록 '+timeText(h.updated_at));
+  if(home){parts.push('첫 HTML HEAD 응답 '+home.status+' / '+home.ms+'ms (현재 측정)');if(home.source)parts.push('분석 스냅샷 '+home.source+' · 최신 계약 '+dateText(home.date));}else parts.push('첫 HTML 응답 측정 실패');
   detail.textContent=parts.join(' · ');
   inventory(m);
  })().catch(()=>{state.textContent='데이터 갱신 상태를 확인하지 못했습니다.';state.style.color='#a45108';}).finally(()=>{refresh.disabled=false;pending=null});

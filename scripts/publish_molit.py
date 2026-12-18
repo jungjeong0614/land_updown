@@ -14,6 +14,7 @@ import pathlib
 import re
 from build_molit_overlay import build, encode
 from collect_molit import REGIONS
+from daily_molit import publish_report
 
 def norm(s):
     return re.sub(r"\s+", "", str(s)).casefold()
@@ -77,6 +78,7 @@ def publish(root,source,dest,work):
     output=dest/"data/live"
     output.mkdir(parents=True,exist_ok=True)
     old={}
+    old_manifest=None
     manifest_path=output/"manifest.json"
     if manifest_path.exists():
         old_manifest=json.loads(manifest_path.read_bytes())
@@ -141,6 +143,12 @@ def publish(root,source,dest,work):
     latest=max((max((t[0] for r in json.loads((dest/f["path"]).read_bytes()) for t in r[5]),default=0) for f in next_entries.values()),default=0)
     if not latest:raise ValueError("No validated transactions")
     published={**stage,"status":"published","latest_contract":latest,"partitions":[next_entries[k] for k in sorted(next_entries)],"validation":dict(metrics)}
+    # Derived report failure must not block the verified core data publication.
+    try:
+        published["daily_reports"]=publish_report(dest,old_manifest,published)
+    except Exception as exc:
+        print("::warning::Daily report unavailable: "+str(exc),flush=True)
+        published["daily_reports"]=(old_manifest or {}).get("daily_reports",[])
     manifest_path.write_bytes(encode(published))
     print(json.dumps({"status":"validated","latest_contract":latest,"partitions":len(next_entries),"trades":sum(f["trades"] for f in next_entries.values()),**metrics},ensure_ascii=False),flush=True)
     # Keep old immutable files in Git history; retain those referenced by this
@@ -152,3 +160,4 @@ if __name__=="__main__":
     for p in ("root","input","destination","work"):ap.add_argument("--"+p,required=True)
     a=ap.parse_args()
     publish(a.root,a.input,a.destination,a.work)
+
