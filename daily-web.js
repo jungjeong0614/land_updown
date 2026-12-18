@@ -23,6 +23,28 @@
    const groups=['seoul','gyeonggi','incheon'].map(province=>({province,total:items.filter(f=>f.province===province).reduce((n,f)=>n+f.trades,0),rank:items.filter(f=>f.province===province).sort((a,b)=>b.trades-a.trades||a.city.localeCompare(b.city,'ko'))}));
    return {month,total:groups.reduce((n,g)=>n+g.total,0),groups,available:items.length>0};
  }
+ function topRegions(summary){
+   const sorted=summary.groups.flatMap(g=>g.rank).filter(f=>f.trades>0).sort((a,b)=>b.trades-a.trades);
+   return sorted.filter(f=>f.trades===sorted[0]?.trades);
+ }
+ function parseRiseRow(province,cells,date){
+   if(!['seoul','gyeonggi','incheon'].includes(province)||!/^\d{4}\.\d{2}\.\d{2}$/.test(date)||cells.length!==9||cells[0]!=='1'||!cells[1].startsWith(labels[province]+' ')||!cells[3]||!/^\d+$/.test(cells[4])||!/^[-+]?\d+(?:\.\d+)?%$/.test(cells[8]))throw Error('상승률 순위 형식 불일치');
+   const price=x=>{const hit=x.match(/^(\d+(?:\.\d+)?억) \(\d{4}\.\d{2}\.\d{2}\)$/);if(!hit)throw Error('거래가 형식 불일치');return hit[1];};
+   return {province,region:cells[1],name:cells[3],area:Number(cells[4]),base:price(cells[5]),peak:price(cells[6]),rise:Number(cells[8].slice(0,-1)),date};
+ }
+ function riseLeaders(ranks){
+   if(ranks.length!==3||new Set(ranks.map(r=>r.province)).size!==3||new Set(ranks.map(r=>r.date)).size!==1)throw Error('지역별 비교 자료의 기준일이 일치하지 않아요.');
+   const max=Math.max(...ranks.map(r=>r.rise));return ranks.filter(r=>r.rise===max);
+ }
+ async function loadRiseRank(province,origin){
+   const response=await fetch(origin+'/ranking-'+province+'.html',{signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error('상승률 분석 조회 실패');
+   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+   const header=doc.querySelector('header')?.textContent||'',date=header.match(/전체 자료 최신 계약일 (\d{4}\.\d{2}\.\d{2})/)?.[1];
+   const section=[...doc.querySelectorAll('section')].find(x=>x.querySelector('h2')?.textContent.trim()==='2025년 9월 기준 상승률 비교');
+   const cells=Array.from(section?.querySelectorAll('tbody tr:first-child td')||[],x=>x.textContent.trim());
+   return parseRiseRow(province,cells,date||'');
+ }
  function mount(root,ld,{favorites=()=>[],origin=location.origin,initialHash=location.hash}={}){
    let active=true,seq=0,refs=[],manifest=null,shown=null,limit=30,marketEpoch=0;
    const params=new URLSearchParams(initialHash.split('?')[1]||'');
@@ -37,7 +59,7 @@
    const [bandLabel,band]=select('가격대',[['all','전체'],['0','5억 미만'],['5','5~10억'],['10','10~15억'],['15','15~20억'],['20','20~25억'],['25','25억 이상']], 'all');
    const direct=el('input');direct.type='checkbox';const dl=el('label','직거래 포함');dl.prepend(direct);
    const controls=el('div',undefined,'daily-controls');controls.append(dateLabel,regionLabel,kindLabel,bandLabel,dl);
-   const content=el('div'),market=el('section',undefined,'daily-market'),marketDetails=el('section',undefined,'daily-market'),themes=el('section',undefined,'daily-topics');
+   const content=el('div'),market=el('section',undefined,'daily-market'),leaders=el('section',undefined,'daily-leaders'),marketDetails=el('section',undefined,'daily-market'),themes=el('section',undefined,'daily-topics');
    const brief=el('section',undefined,'daily-brief');brief.append(el('h3','새로 공개된 거래'),status,controls,content);controls.hidden=true;
    const searchLink=(label,p,lo,hi,{city='',sizes=['le20','21to26','27to34','ge35'],topic='price_band',id=''}={})=>{
      const a=el('a',label);a.href=LandShare.shareSearch({province:p,year:2025,month:9,lo,hi,q:'',direct:false,sizes,regions:city?[p+':'+city]:[],householdMin:'all',buildingAgeBand:'all'});
@@ -51,12 +73,38 @@
      const a=searchLink(label,p,lo,hi,{id:p+'_'+lo+'_'+hi});a.className='daily-topic';a.replaceChildren(el('strong',label),el('small',desc),el('span','상승률 보기 →'));topicGrid.append(a);
    }
    themes.append(topicGrid);
-   root.replaceChildren(heading,freshness,market,themes,marketDetails,brief);
+   root.replaceChildren(heading,freshness,leaders,market,themes,marketDetails,brief);
    const paintMarket=m=>{
-     const epoch=++marketEpoch;market.replaceChildren();marketDetails.replaceChildren();
+     const epoch=++marketEpoch;leaders.replaceChildren();market.replaceChildren();marketDetails.replaceChildren();
      const summary=monthlySummary(m);
      if(!summary.available){market.append(el('p','월간 실거래 현황을 아직 확인할 수 없어요.','daily-note'));return;}
      const month=summary.month%100,year=Math.floor(summary.month/100);
+     const top=topRegions(summary), volume=el('div',undefined,'daily-leader daily-leader-volume');
+     volume.append(el('span',month+'월 거래량 '+(top.length>1?'공동 1위':'1위')+' 지역','daily-leader-label'));
+     if(top.length){
+       volume.append(el('strong',top[0].trades.toLocaleString()+'건','daily-leader-number'));
+       for(const f of top){const a=searchLink(labels[f.province]+' '+f.city,f.province,'0','',{city:f.city,topic:'city_volume',id:'volume_leader'});a.className='daily-leader-name';volume.append(a);}
+       volume.append(el('small','수도권 시·군·구 · 직거래 포함'));
+     }else volume.append(el('small','집계된 거래 없음'));
+     const rise=el('div',undefined,'daily-leader daily-leader-rise');rise.append(el('span','수도권 상승률 1위','daily-leader-label'));
+     const riseBody=el('div','상승률 확인 중…','daily-leader-body');rise.append(riseBody);
+     leaders.append(volume,rise);
+     if(origin===location.origin){
+       Promise.all(['seoul','gyeonggi','incheon'].map(p=>loadRiseRank(p,origin))).then(ranks=>{
+         if(!active||epoch!==marketEpoch)return;const winners=riseLeaders(ranks);
+         const value=winners[0].rise;riseBody.replaceChildren();
+         if(winners.length>1)rise.firstChild.textContent='수도권 상승률 공동 1위 (표시값 기준)';
+         riseBody.append(el('strong',(value>0?'+':'')+value.toFixed(1)+'%','daily-leader-number'));
+         for(const r of winners){
+           const a=el('a',r.name+' · '+r.area+'㎡','daily-leader-name');a.href='/ranking-'+r.province+'.html';
+           a.addEventListener('click',()=>g.landEvent?.('today_topic_click',{province:r.province,content_type:'rise_leader',content_id:'rise_leader'}));
+           riseBody.append(a,el('small',r.region+' · '+r.base+' → '+r.peak));
+         }
+         riseBody.append(el('small','2025년 9월 계약 기준 · 이후 최고가 · 직거래 제외'),el('small','자료 최신 계약일 '+winners[0].date));
+       }).catch(()=>{if(active&&epoch===marketEpoch)riseBody.textContent='상승률 자료 확인 중 · 새로 확인해 주세요.';});
+     }else{
+       const a=el('a','웹에서 상승률 순위 보기','daily-leader-name');a.href=LandShare.link('apartment-rankings.html');riseBody.replaceChildren(a);
+     }
      const hero=el('div',undefined,'daily-market-hero');hero.append(el('span',year+'년 '+month+'월 수도권 신고 거래'),el('strong',summary.total.toLocaleString()+'건'),el('small','취소 제외 · 직거래 포함 · 계약월 기준'));
      const totals=el('div',undefined,'daily-market-totals');
      for(const group of summary.groups){const b=el('div');b.append(el('small',labels[group.province]),el('strong',group.total.toLocaleString()+'건'));totals.append(b);}
@@ -129,5 +177,5 @@
    date.onchange=()=>{limit=30;choose()};for(const x of [region,kind,band,direct])x.onchange=()=>{limit=30;render()};
    load();return ()=>{active=false;seq++;root.replaceChildren()};
  }
- g.LandDaily={mount,filterRows,count,validRef,monthlySummary};
+ g.LandDaily={mount,filterRows,count,validRef,monthlySummary,topRegions,parseRiseRow,riseLeaders};
 })(globalThis);
