@@ -2,5 +2,10 @@ User-agent: *
 Disallow: /admin
 Disallow: /api/
 Disallow: /data/
+Allow: /data/live/manifest.json
+Allow: /data/live/daily-
+Allow: /data/live/seoul-
+Allow: /data/live/gyeonggi-
+Allow: /data/live/incheon-
 Disallow: /coupang-banner.html
 Sitemap: https://land-updown.vercel.app/sitemap.xml

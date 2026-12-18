@@ -17,6 +17,9 @@ on:
       - 'scripts/collect_molit.py'
       - 'scripts/molit-verify-live.cjs'
       - 'scripts/seo-live.cjs'
+      - 'scripts/today-snapshot.cjs'
+      - 'scripts/test-today-snapshot.cjs'
+      - 'api/today-home.js'
       - 'scripts/generate-seo-reports.cjs'
       - 'scripts/publish-seo-reports.sh'
       - 'scripts/publish_molit.sh'
@@ -34,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify report overlay and reject unsafe report content
-        run: node --test scripts/test-seo-live.cjs
+        run: node --test scripts/test-seo-live.cjs scripts/test-today-snapshot.cjs
       - name: Bootstrap or repair search reports from the last verified snapshot
         continue-on-error: true
         run: bash scripts/publish-seo-reports.sh

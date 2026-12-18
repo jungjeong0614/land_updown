@@ -1,0 +1,41 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {buildSnapshot,validSnapshot,renderHome}=require('./today-snapshot.cjs');
+const {createHandler}=require('../api/today-home.js');
+const root=path.resolve(__dirname,'..'),template=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const ld=new Function(fs.readFileSync(path.join(root,'data-loader.js'),'utf8')+'\nreturn LandData;')();
+const rows=[
+ ['마포구','염리동','테스트 <단지>',59,'1',[[20250901,60000,1,1],[20251001,90000,1,1],[20261210,100000,1,1],[20261211,110000,1,1]],'seoul'],
+ ['마포구','염리동','테스트 <단지>',84,'1',[[20261212,120000,1,1]],'seoul'],
+ ['화성시','동탄동','경기 단지',59,'2',[[20250901,50000,1,1],[20261212,60000,1,1]],'gyeonggi'],
+ ['연수구','송도동','인천 단지',84,'3',[[20250901,40000,1,1],[20261212,45000,1,1]],'incheon']
+];
+const s=buildSnapshot(rows,ld,{collected_at:'2026-12-17T21:30:00Z'});
+test('actual aggregate, apartment area deduplication, rise formula, bands',()=>{
+ assert.equal(s.cityTop[0].name,'마포구');assert.equal(s.cityTop[0].count,3);
+ assert.equal(s.aptTop[0].count,3);assert.equal(s.latest_contract,20261212);
+ assert.equal(s.months.at(-1).seoul,3);assert.equal(s.riseTop[0].base,60000);
+ assert.equal(s.riseTop[0].peak,110000);assert.equal(s.topics[0].rank[0].name,'테스트 <단지>');
+ assert.equal(validSnapshot({...s,latest_contract:0}),false);
+ assert.equal(validSnapshot({...s,riseTop:[{...s.riseTop[0],rise:999}]}),false);
+});
+test('first HTML contains data and preserves existing identity',()=>{
+ const html=renderHome(template,s);
+ assert.match(html,/id="today-panel" aria-label="오늘의 부동산">/);
+ assert.match(html,/테스트 &lt;단지&gt;/);assert.match(html,/83\.3%/);assert.match(html,/6억 → 11억/);
+ assert.match(html,/id="search" hidden/);assert.match(html,/ca-pub-9419624407917113/);
+ assert.match(html,/rel="canonical"/);assert.match(html,/수도권 월별 실거래량/);
+ assert.match(html,/지역별 상승률 TOP 5/);assert.match(html,/가격대별 상승률 TOP 5/);
+ assert.doesNotMatch(html,/<단지>/);
+});
+function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},end(b){this.body=b;return this}}}
+test('published HTML, HEAD and fallback on upstream failure',async()=>{
+ let fail=false;
+ const h=createHandler({fetchRemote:async()=>{if(fail)throw Error('test upstream');return s},template:()=>template,fallback:()=>null});
+ const a=response();await h({method:'GET'},a);assert.equal(a.code,200);assert.equal(a.headers['X-Today-Snapshot'],'published');assert.match(a.body,/테스트/);
+ fail=true;const b=response();await h({method:'GET'},b);assert.equal(b.code,200);assert.equal(b.headers['X-Today-Snapshot'],'last_good');
+ const c=response();await h({method:'HEAD'},c);assert.equal(c.body,undefined);
+ const d=response();await h({method:'POST'},d);assert.equal(d.code,405);
+ const h2=createHandler({fetchRemote:async()=>{throw Error('test upstream')},template:()=>template,fallback:()=>s});
+ const e=response();await h2({method:'GET'},e);assert.equal(e.code,200);assert.equal(e.headers['X-Today-Snapshot'],'build_fallback');
+});

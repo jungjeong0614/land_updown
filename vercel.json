@@ -29,6 +29,10 @@
   },
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/today-home"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/seo-report?file=sitemap.xml"
     },
@@ -157,11 +161,23 @@
           "value": "noindex, follow"
         }
       ]
+    },
+    {
+      "source": "/today-snapshot.json",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "functions": {
     "api/seo-report.js": {
       "includeFiles": "market.html"
+    },
+    "api/today-home.js": {
+      "includeFiles": "{index.html,public/today-snapshot.json}"
     }
   }
 }

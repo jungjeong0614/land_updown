@@ -73,7 +73,9 @@
      const a=searchLink(label,p,lo,hi,{id:p+'_'+lo+'_'+hi});a.className='daily-topic';a.replaceChildren(el('strong',label),el('small',desc),el('span','상승률 보기 →'));topicGrid.append(a);
    }
    themes.append(topicGrid);
-   root.replaceChildren(heading,freshness,leaders,market,themes,marketDetails,brief);
+   const pre=root.querySelector('[data-today-static]'),staticBrief=pre?.querySelector('.daily-static-brief');
+   const onTopic=e=>{const a=e.target.closest('a[data-today-topic]');if(a&&pre?.contains(a))g.landEvent?.('today_topic_click',{province:a.dataset.province,content_type:a.dataset.todayTopic,content_id:a.dataset.contentId});};
+   if(pre){root.append(brief);root.addEventListener('click',onTopic);}else root.replaceChildren(heading,freshness,leaders,market,themes,marketDetails,brief);
    const paintMarket=m=>{
      const epoch=++marketEpoch;leaders.replaceChildren();market.replaceChildren();marketDetails.replaceChildren();
      const summary=monthlySummary(m);
@@ -160,13 +162,13 @@
      }
      if(rows.length>limit)content.append(button('더 보기',()=>{limit+=30;render()}));
    };
-   async function choose(){const token=++seq;shown=null;content.replaceChildren();status.textContent='브리핑 조회 중…';const ref=refs.find(r=>r.date===date.value);if(!ref){status.textContent='비교 가능한 수집본이 아직 없어요. 정상 수집 후 제공됩니다.';return}
-      try{const report=await getReport(ref,origin);if(!active||token!==seq)return;shown=report;status.textContent='비교 기간: '+time(report.previous_collected_at)+' ~ '+time(report.collected_at)+' · 기준 없는 파티션 '+report.uncompared_partitions+'개 제외 · 감소 기록 '+report.removed_records+'건';if(!report.compared_partitions){shown=null;status.textContent='같은 기간의 비교 자료가 없어 집계할 수 없어요.';}render()}catch(e){if(active&&token===seq)status.textContent=e.message+' · 새로 확인해 주세요.'}
+   async function choose(){if(staticBrief)staticBrief.hidden=false;const token=++seq;shown=null;content.replaceChildren();status.textContent='브리핑 조회 중…';const ref=refs.find(r=>r.date===date.value);if(!ref){status.textContent='비교 가능한 수집본이 아직 없어요. 정상 수집 후 제공됩니다.';return}
+      try{const report=await getReport(ref,origin);if(!active||token!==seq)return;shown=report;if(staticBrief&&report.compared_partitions)staticBrief.hidden=true;status.textContent='비교 기간: '+time(report.previous_collected_at)+' ~ '+time(report.collected_at)+' · 기준 없는 파티션 '+report.uncompared_partitions+'개 제외 · 감소 기록 '+report.removed_records+'건';if(!report.compared_partitions){shown=null;status.textContent='같은 기간의 비교 자료가 없어 집계할 수 없어요.';}render()}catch(e){if(active&&token===seq)status.textContent=e.message+' · 새로 확인해 주세요.'}
    }
    async function load(force=false){const token=++seq;shown=null;content.replaceChildren();status.textContent='수집 상태 확인 중…';await ld.refreshLive(force);if(!active||token!==seq)return;const info=ld.liveInfo();manifest=info.manifest;
-     if(!manifest){paintMarket(null);controls.hidden=true;freshness.textContent='최신 운영 데이터 조회 실패';status.textContent='확인 가능한 브리핑이 없어요.';return}
+     if(!manifest){if(!pre)paintMarket(null);controls.hidden=true;freshness.textContent='최신 운영 데이터 조회 실패';status.textContent='확인 가능한 브리핑이 없어요.';return}
      freshness.textContent='최근 수집 '+time(manifest.collected_at)+' · 최신 계약일 '+fmtDate(manifest.latest_contract)+(info.state!=='published'?' · 이전 확인 자료':'');
-     paintMarket(manifest);refs=(Array.isArray(manifest.daily_reports)?manifest.daily_reports:[]).filter(validRef);controls.hidden=!refs.length;
+     if(!pre)paintMarket(manifest);refs=(Array.isArray(manifest.daily_reports)?manifest.daily_reports:[]).filter(validRef);controls.hidden=!refs.length;
      date.replaceChildren(...refs.map(r=>{const o=el('option',r.date);o.value=r.date;return o}));
      if(refs.some(x=>x.date===params.get('day')))date.value=params.get('day');else if(params.get('day')&&refs.length){const unavailable=el('option','공유 수집일 조회 불가');unavailable.value='';date.prepend(unavailable);date.value='';status.textContent='공유된 수집일의 브리핑을 조회할 수 없어요. 다른 수집일을 선택해 주세요.';return;}
      if(!refs.length){status.textContent='새로 공개된 거래 비교는 다음 검증 수집 후 제공돼요.';return}
@@ -175,7 +177,7 @@
    }
    band.value=[...band.options].some(o=>o.value===params.get('band'))?params.get('band'):'all';direct.checked=params.get('direct')==='1';
    date.onchange=()=>{limit=30;choose()};for(const x of [region,kind,band,direct])x.onchange=()=>{limit=30;render()};
-   load();return ()=>{active=false;seq++;root.replaceChildren()};
+   load();return ()=>{active=false;seq++;if(pre){brief.remove();root.removeEventListener('click',onTopic);if(staticBrief)staticBrief.hidden=false;}else root.replaceChildren()};
  }
  g.LandDaily={mount,filterRows,count,validRef,monthlySummary,topRegions,parseRiseRow,riseLeaders};
 })(globalThis);

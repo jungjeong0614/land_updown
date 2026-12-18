@@ -30,3 +30,19 @@
 .daily-leader-name{display:block;color:#173650;font-weight:700;font-size:15px;line-height:1.4;overflow-wrap:anywhere;text-decoration:none}.daily-leader-name:hover{text-decoration:underline}
 .daily-leader small{display:block;font-size:11px;line-height:1.4;color:#53667a;overflow-wrap:anywhere}.daily-leader-body{display:flex;flex-direction:column;gap:5px;min-width:0}
 @media(max-width:600px){.daily-leaders{gap:7px}.daily-leader{padding:12px 10px}.daily-leader-number{font-size:24px}.daily-leader-label{font-size:12px}.daily-leader-name{font-size:13px}}
+
+/* Pre-rendered Today content uses the existing card system. */
+.daily-leaders-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.daily-static-list{list-style:none;margin:6px 0;padding:0}
+.daily-static-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e7edf4;font-size:13px}
+.daily-static-list li>span{min-width:0;overflow-wrap:anywhere}
+.daily-static-list small{display:block;color:#64748b;font-size:11px;margin-top:2px}
+.daily-static-rise{color:#ba4935;white-space:nowrap}
+.daily-static-months{display:grid;gap:8px;padding:10px 0}
+.daily-static-months>div{display:grid;grid-template-columns:60px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:12px}
+.daily-static-months strong{text-align:right}
+.daily-month-bar{height:10px;background:#e9eff7;border-radius:6px;overflow:hidden}
+.daily-month-bar>span{display:block;height:100%;background:#6799dc;border-radius:6px}
+.daily-rank-card a{overflow-wrap:anywhere}
+.daily-static-brief[hidden]{display:none!important}
+@media(max-width:600px){.daily-leaders-three{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-leaders-three .daily-leader-rise{grid-column:1/-1}}
