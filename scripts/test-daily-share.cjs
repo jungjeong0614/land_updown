@@ -24,3 +24,10 @@ test('report paths are immutable and constrained',()=>{
  assert.ok(LandDaily.validRef(r));
  assert.ok(!LandDaily.validRef({...r,path:'https://other.test/a'}));
 });
+
+test('monthly market totals use only the latest contract month, independent of daily reports',()=>{
+ const m={latest_contract:20261217,partitions:[{province:'seoul',city:'마포구',month:202612,trades:12},{province:'seoul',city:'서초구',month:202612,trades:40},{province:'seoul',city:'마포구',month:202611,trades:999},{province:'gyeonggi',city:'부천시',month:202612,trades:20}]};
+ const s=LandDaily.monthlySummary(m);
+ assert.equal(s.total,72);assert.equal(s.groups[0].total,52);assert.equal(s.groups[0].rank[0].city,'서초구');
+ assert.equal(LandDaily.monthlySummary(null).available,false);
+});
