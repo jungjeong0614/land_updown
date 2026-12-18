@@ -24,7 +24,8 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
   try{
    if(!s)throw Error('missing_snapshot');
    const region=req.query?.today_region??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('today_region');
-   const html=renderHome(template(),s,region||'seoul');
+   const view=req.query?.route||new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('route')||'today';
+   const html=renderHome(template(),s,region||'seoul',view);
    const elapsed=Date.now()-started;
    res.setHeader('Content-Type','text/html; charset=utf-8');
    res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=300, stale-while-revalidate=86400':'public, max-age=0, s-maxage=30, stale-while-revalidate=120');

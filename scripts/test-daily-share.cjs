@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-require('../share-public.js');require('../daily-web.js');
+require('../web-route.js');require('../share-public.js');require('../daily-web.js');
 test('public search share round trip preserves filters and Korean text',()=>{
  const f={province:'seoul',year:2025,month:9,lo:'8',hi:'10',q:'마포구',direct:false,sizes:['27to34'],regions:['seoul:마포구'],householdMin:'300',buildingAgeBand:'all'};
  const link=LandShare.shareSearch(f);
  assert.equal(new URL(link).origin,'https://land-updown.vercel.app');
- assert.deepEqual(LandShare.fromHash(new URL(link).hash),f);
+ assert.equal(new URL(link).pathname,'/search');assert.equal(new URL(link).hash,'');assert.deepEqual(LandShare.fromURL(new URL(link)),f);
+ const legacy=LandRoute.legacy(new URL('https://land-updown.vercel.app/#search='+encodeURIComponent(JSON.stringify(f))));assert.deepEqual(LandShare.fromURL(legacy),f);assert.equal(legacy.hash,'');
  assert.equal(LandShare.fromHash('#search=%invalid'),null);
  const d=LandShare.rankData([{name:'공개단지',area:84,rise:12.3}],f,'조건','2026.12.01');
  assert.equal(d.lines[0],'1. 공개단지 · 84㎡  +12.3%');
@@ -45,3 +46,7 @@ test('rise leaders compare all three same-date reports and preserve display ties
  assert.throws(()=>LandDaily.riseLeaders([a,b,{...c,date:'2026.12.16'}]));
  assert.throws(()=>LandDaily.parseRiseRow('seoul',[],a.date));
 });
+
+test('legacy tabs migrate while preserving campaign and today filters',()=>{for(const [name,path] of Object.entries(LandRoute.paths)){const u=LandRoute.legacy(new URL('https://land-updown.vercel.app/?utm_source=test#'+path.slice(1)));assert.equal(u.pathname,path);assert.equal(u.hash,'');assert.equal(u.searchParams.get('utm_source'),'test');assert.equal(LandRoute.tab(u),name);}const t=LandRoute.legacy(new URL('https://land-updown.vercel.app/?today_region=gyeonggi#today?day=2026-12-18&region=gyeonggi&band=10'));assert.equal(t.pathname,'/today');assert.equal(t.searchParams.get('day'),'2026-12-18');assert.equal(t.searchParams.get('today_region'),'gyeonggi');assert.equal(t.hash,'');});
+
+test('route migration does not read or mutate personal localStorage and saved schema stays unchanged',async()=>{const fs=require('node:fs'),vm=require('node:vm');const raw=JSON.stringify({favorites:[{pr:'seoul',g:'마포구',d:'염리동',n:'테스트',j:'1',a:84,p:32}],home:[{pr:'seoul',g:'마포구',d:'염리동',n:'테스트',j:'1',a:84,p:32,purchase:96000,bought:'2025-09-10',other:'preserved'}]});let state=raw;const url=new URL('https://land-updown.vercel.app/#my-home');const ctx={URL,URLSearchParams,location:{href:url.href},history:{state:null,replaceState(_s,_t,p){assert.equal(p,'/my-home');}},addEventListener(){},localStorage:{getItem(){throw Error('routing must not read personal storage')},setItem(){throw Error('routing must not write personal storage')}}};vm.runInNewContext(fs.readFileSync(require.resolve('../web-route.js'),'utf8'),ctx);const source=fs.readFileSync(require.resolve('../toss-app/src/personal-data.js'),'utf8');const {parseSaved}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));assert.deepEqual(parseSaved(state),JSON.parse(raw));assert.equal(state,raw);assert.match(fs.readFileSync(require.resolve('../personal-web.js'),'utf8'),/land_updown_web_personal_v1/);});

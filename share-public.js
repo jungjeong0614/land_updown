@@ -3,8 +3,9 @@
  const site='https://land-updown.vercel.app/';
  const textOf=({title,subtitle,lines,foot,url})=>[title,subtitle,...lines,foot,url].filter(Boolean).join('\n');
  const link=(hash)=>site+hash;
- const shareSearch=f=>link('#search='+encodeURIComponent(JSON.stringify(f)));
+ const shareSearch=f=>link('search?'+new URLSearchParams({filters:JSON.stringify(f)}));
  const fromHash=hash=>{try{if(!hash.startsWith('#search='))return null;const v=JSON.parse(decodeURIComponent(hash.slice(8)));return v&&typeof v==='object'&&!Array.isArray(v)?v:null}catch{return null}};
+ const fromURL=u=>{try{const raw=u.searchParams.get('filters');if(raw){const f=JSON.parse(raw);return f&&typeof f==='object'&&!Array.isArray(f)?f:null;}return fromHash(u.hash);}catch{return null}};
  const money=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:2})+'억';
  const rankData=(rows,f,subtitle,latest)=>({title:'아파트 상승률 TOP '+Math.min(5,rows.length),subtitle,
    lines:[...rows].sort((a,b)=>b.rise-a.rise).slice(0,5).map((x,i)=>(i+1)+'. '+(x.name||x.n)+' · '+(x.area||x.a)+'㎡  '+(x.rise>0?'+':'')+x.rise.toFixed(1)+'%'),
@@ -37,5 +38,5 @@
    const manual=document.createElement('textarea');manual.readOnly=true;manual.value=textOf(data);manual.setAttribute('aria-label','직접 복사할 요약');d.append(manual);
    d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  }
- g.LandShare={show,copy,shareSearch,fromHash,rankData,money,link,textOf};
+ g.LandShare={show,copy,shareSearch,fromHash,fromURL,rankData,money,link,textOf};
 })(globalThis);

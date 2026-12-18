@@ -47,7 +47,7 @@
  }
  function mount(root,ld,{favorites=()=>[],origin=location.origin,initialHash=location.hash}={}){
    let active=true,seq=0,refs=[],manifest=null,shown=null,limit=30,marketEpoch=0;
-   const params=new URLSearchParams(initialHash.split('?')[1]||'');
+   const params=new URLSearchParams(initialHash.split('?')[1]||(origin===location.origin?location.search:''));
    const staticProvince=root.querySelector('[data-today-static]')?.dataset.todayProvince;
    const chosenProvince=Object.hasOwn(labels,staticProvince)?staticProvince:'seoul';
    const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n};
@@ -65,7 +65,7 @@
    const brief=el('section',undefined,'daily-brief');brief.append(el('h3','새로 공개된 거래'),status,controls,content);controls.hidden=true;
    const searchLink=(label,p,lo,hi,{city='',sizes=['le20','21to26','27to34','ge35'],topic='price_band',id=''}={})=>{
      const a=el('a',label);a.href=LandShare.shareSearch({province:p,year:2025,month:9,lo,hi,q:'',direct:false,sizes,regions:city?[p+':'+city]:[],householdMin:'all',buildingAgeBand:'all'});
-     if(origin===location.origin)a.href=new URL(a.href).hash;
+     if(origin===location.origin){const u=new URL(a.href);a.href=u.pathname+u.search;}
      a.addEventListener('click',()=>g.landEvent?.('today_topic_click',{province:p,content_type:topic,content_id:id||topic}));
      return a;
    };
@@ -154,7 +154,7 @@
      if(matched.size){const b=el('div',undefined,'daily-interest');b.append(el('h3','내 관심 단지 소식 · '+count(hits)+'건'));for(const r of hits.slice(0,5))b.append(el('p',r[3]+' · '+r[4]+'㎡ · '+LandShare.money(r[7])));if(!hits.length)b.append(el('p','선택한 조건에 해당하는 추가 기록이 없어요.'));content.append(b)}
      const rank=new Map();for(const r of rows){const k=labels[r[0]]+' '+r[1];rank.set(k,(rank.get(k)||0)+r[10]);}
      const groups=el('div',undefined,'daily-regions');groups.append(el('h3','지역별 공개 추가 기록'));for(const [k,v] of [...rank].sort((a,b)=>b[1]-a[1]).slice(0,10)){const row=el('p',k+' '+v+'건');groups.append(row)}content.append(groups);
-     const shareData=()=>({title:shown.date+' 공개 추가 거래',subtitle:labels[region.value]+' · '+(kind.value==='all'?'전체':kind.value==='high'?'이전 최고 초과':'이전 최저 미만')+' · '+band.options[band.selectedIndex].textContent+' · '+(direct.checked?'직거래 포함':'직거래 제외')+' · '+count(rows)+'건',lines:rows.slice(0,5).map(r=>r[3]+' '+r[4]+'㎡ · '+LandShare.money(r[7])+' · '+fmtDate(r[6])),foot:'수집본 비교 · 국토부 실거래 · 계약일 별도 표시',url:(()=>{const u=new URL(LandShare.link('#today?'+new URLSearchParams({day:shown.date,region:region.value,kind:kind.value,band:band.value,direct:direct.checked?'1':'0'})),location.origin);u.searchParams.set('today_region',region.value);return u.href})()});
+     const shareData=()=>({title:shown.date+' 공개 추가 거래',subtitle:labels[region.value]+' · '+(kind.value==='all'?'전체':kind.value==='high'?'이전 최고 초과':'이전 최저 미만')+' · '+band.options[band.selectedIndex].textContent+' · '+(direct.checked?'직거래 포함':'직거래 제외')+' · '+count(rows)+'건',lines:rows.slice(0,5).map(r=>r[3]+' '+r[4]+'㎡ · '+LandShare.money(r[7])+' · '+fmtDate(r[6])),foot:'수집본 비교 · 국토부 실거래 · 계약일 별도 표시',url:(()=>{const u=new URL(LandShare.link('today?'+new URLSearchParams({day:shown.date,region:region.value,kind:kind.value,band:band.value,direct:direct.checked?'1':'0'})),location.origin);u.searchParams.set('today_region',region.value);return u.href})()});
      content.append(button('브리핑 공유',()=>LandShare.show(shareData())));
      if(!rows.length)content.append(el('p','해당 조건의 추가 기록이 없어요.'));
      for(const r of rows.slice(0,limit)){

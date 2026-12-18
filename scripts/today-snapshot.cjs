@@ -68,7 +68,7 @@ async function readDaily(manifest,read){
 }
 function link(p,lo=0,hi='',city=''){
  const f={province:p,year:2025,month:9,lo:String(lo),hi:String(hi),q:'',direct:false,sizes:['le20','21to26','27to34','ge35'],regions:city?[p+':'+city]:[],householdMin:'all',buildingAgeBand:'all'};
- return '/#search='+encodeURIComponent(JSON.stringify(f));
+ return '/search?'+new URLSearchParams({filters:JSON.stringify(f)});
 }
 function a(href,label,p,type,id=type,cls=''){return '<a class="'+esc(cls)+'" href="'+esc(href)+'" data-today-topic="'+esc(type)+'" data-province="'+esc(p)+'" data-content-id="'+esc(id)+'">'+esc(label)+'</a>'}
 function riseRows(rows){return rows.length?'<ol class="daily-static-list">'+rows.map(r=>'<li><span><strong>'+esc(r.name)+'</strong><small>'+esc(r.city+' · '+r.area+'㎡')+'</small><small>'+esc(money(r.base)+' → '+money(r.peak))+'</small></span><strong class="daily-static-rise">'+pct(r.rise)+'</strong></li>').join('')+'</ol>':'<p class="daily-note">비교 가능한 거래 없음</p>'}
@@ -80,7 +80,7 @@ function renderToday(s,province='seoul'){
  const tied=(rows,key)=>rows.filter(x=>x[key]===rows[0]?.[key]);
  const cityTop=province==='all'?s.cityTop:tied(local.city,'count'),aptTop=province==='all'?s.aptTop:local.aptTop??s.aptTop.filter(x=>x.p===province),riseTop=province==='all'?s.riseTop:tied(local.rise,'rise');
  const month=s.month%100,year=Math.floor(s.month/100),curr=s.months.at(-1),total=scope.reduce((n,p)=>n+curr[p],0);
- const tabs='<nav class="daily-province-tabs" aria-label="오늘의 부동산 지역">'+[...P,'all'].map(p=>'<a href="/?today_region='+p+'#today" data-today-topic="region_select" data-province="'+p+'" data-content-id="region_select"'+(province===p?' aria-current="page"':'')+'>'+ (p==='all'?'수도권':labels[p])+'</a>').join('')+'</nav>';
+ const tabs='<nav class="daily-province-tabs" aria-label="오늘의 부동산 지역">'+[...P,'all'].map(p=>'<a href="/today?today_region='+p+'" data-today-topic="region_select" data-province="'+p+'" data-content-id="region_select"'+(province===p?' aria-current="page"':'')+'>'+ (p==='all'?'수도권':labels[p])+'</a>').join('')+'</nav>';
  const formatTime=s.collected_at?new Date(s.collected_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'빌드 보유 자료';
  const win=(rows,label,value,detail,cls)=>'<div class="daily-leader '+cls+'"><span class="daily-leader-label">'+esc(label+(rows.length>1?' (공동)':''))+'</span>'+(rows.length?'<strong class="daily-leader-number">'+esc(value(rows[0]))+'</strong>'+rows.slice(0,5).map(detail).join('')+(rows.length>5?'<small>동률 '+rows.length+'개</small>':''):'<small>비교 가능한 자료 없음</small>')+'</div>';
  const leaders='<div class="daily-leaders daily-leaders-three">'+win(cityTop,month+'월 거래량 1위 지역',x=>num(x.count)+'건',r=>a(link(r.p,0,'',r.name),labels[r.p]+' '+r.name,r.p,'city_volume','volume_leader','daily-leader-name')+'<small>'+scopeLabel+' 시·군·구 · 직거래 포함</small>','daily-leader-volume')+win(aptTop,month+'월 거래량 1위 아파트',x=>num(x.count)+'건',r=>'<strong class="daily-leader-name">'+esc(r.name)+'</strong><small>'+esc(labels[r.p]+' '+r.city+' '+r.dong)+'</small><small>전체 면적 · 직거래 포함</small>','daily-leader-volume')+win(riseTop,scopeLabel+' 상승률 1위',x=>pct(x.rise),r=>a('/ranking-'+r.p+'.html',r.name+' · '+r.area+'㎡',r.p,'rise_leader','rise_leader','daily-leader-name')+'<small>'+esc(labels[r.p]+' '+r.city+' · '+money(r.base)+' → '+money(r.peak))+'</small><small>2025년 9월 계약 기준 · 이후 최고가 · 직거래 제외</small>','daily-leader-rise')+'</div>';
@@ -89,12 +89,17 @@ function renderToday(s,province='seoul'){
  const regions='<h3>'+month+'월 거래량 많은 지역</h3><div class="daily-rank-grid">'+rr.map(x=>'<div class="daily-rank-card"><h4>'+labels[x.p]+'</h4>'+x.city.map((r,i)=>'<div class="daily-rank-row"><span class="daily-rank-number">'+(i+1)+'</span>'+a(link(x.p,0,'',r.name),r.name,x.p,'city_volume')+'<span class="daily-rank-count">'+num(r.count)+'건</span></div>').join('')+'</div>').join('')+'</div><h3>지역별 상승률 TOP 5</h3><div class="daily-rank-grid">'+rr.map(x=>'<div class="daily-rank-card"><h4>'+labels[x.p]+'</h4>'+riseRows(x.rise)+a('/ranking-'+x.p+'.html','전체 순위 보기 →',x.p,'region_rank')+'</div>').join('')+'</div>';
  const recent='<h3>거래량 1위 지역 최근 실거래</h3><p class="daily-note">각 시·도 이번 달 거래량 1위 지역 · 중개거래 최신 계약일순</p><div class="daily-rank-grid">'+scope.map(p=>'<div class="daily-rank-card"><h4>'+esc(labels[p]+' '+(s.regionRanks.find(x=>x.p===p)?.city[0]?.name||''))+'</h4>'+tradesRows(s.latestTrades.filter(r=>r.p===p))+'</div>').join('')+'</div>';
  const daily=s.daily&&s.daily.trades.some(r=>scope.includes(r.p))?'<section class="daily-static-brief"><h3>새로 공개된 거래</h3><p class="daily-note">'+esc(s.daily.date)+' 검증 수집본 비교 · 정정 포함 가능 · 중개거래 사례</p>'+tradesRows(s.daily.trades.filter(r=>scope.includes(r.p)))+'</section>':'';
- return '<div data-today-static="1" data-today-province="'+province+'"><div class="daily-heading"><h2>오늘의 부동산</h2><a href="/?today_region='+province+'#today" data-today-refresh>새로 확인</a></div>'+tabs+'<p class="daily-note">최근 수집 '+esc(formatTime)+' · 최신 계약일 '+date(s.latest_contract)+(s.source==='bundled'?' · 이전 보유 자료':'')+'</p>'+leaders+'<section class="daily-market">'+monthly+'</section>'+topics+'<section class="daily-market">'+regions+recent+'</section>'+daily+'<p>'+a('/apartment-rankings.html','전체 지역·가격대별 분석 보기 →','all','report_hub')+'</p></div>';
+ return '<div data-today-static="1" data-today-province="'+province+'"><div class="daily-heading"><h2>오늘의 부동산</h2><a href="/today?today_region='+province+'" data-today-refresh>새로 확인</a></div>'+tabs+'<p class="daily-note">최근 수집 '+esc(formatTime)+' · 최신 계약일 '+date(s.latest_contract)+(s.source==='bundled'?' · 이전 보유 자료':'')+'</p>'+leaders+'<section class="daily-market">'+monthly+'</section>'+topics+'<section class="daily-market">'+regions+recent+'</section>'+daily+'<p>'+a('/apartment-rankings.html','전체 지역·가격대별 분석 보기 →','all','report_hub')+'</p></div>';
 }
-function renderHome(template,s,province='seoul'){
+function renderHome(template,s,province='seoul',view='today'){
  const old='<section class="panel" id="today-panel" aria-label="오늘의 부동산" hidden></section>';
  if(!template.includes(old))throw Error('Today template marker missing');
  const updated=s.collected_at?new Date(Date.parse(s.collected_at)+9*3600000).toISOString().slice(0,10).replace(/-/g,'/'):date(s.latest_contract).replace(/\./g,'/')+' (이전 보유 자료)';
- return template.replace(old,'<section class="panel" id="today-panel" aria-label="오늘의 부동산">'+renderToday(s,province)+'</section>').replace('<section class="panel" id="search">','<section class="panel" id="search" hidden>').replace(/(<span id="data-updated-date"[^>]*>)[^<]*(<\/span>)/,(_,a,b)=>a+esc(updated)+b);
+ const html=template.replace(old,'<section class="panel" id="today-panel" aria-label="오늘의 부동산">'+renderToday(s,province)+'</section>').replace('<section class="panel" id="search">','<section class="panel" id="search" hidden>').replace(/(<span id="data-updated-date"[^>]*>)[^<]*(<\/span>)/,(_,a,b)=>a+esc(updated)+b);
+ if(view==='today')return html;
+ const path={search:'/search',buy:'/buy',home:'/my-home',favorites:'/favorites'}[view];if(!path)return html;
+ let page=html.replace('id="today-panel" aria-label="오늘의 부동산">','id="today-panel" aria-label="오늘의 부동산" hidden>').replace('data-personal-tab="today" aria-current="page"','data-personal-tab="today"').replace('data-personal-tab="'+view+'"','data-personal-tab="'+view+'" aria-current="page"').replace('rel="canonical" href="https://land-updown.vercel.app/"','rel="canonical" href="https://land-updown.vercel.app'+path+'"');
+ if(view==='search')page=page.replace('id="search" hidden','id="search"');
+ return page;
 }
 module.exports={buildSnapshot,validSnapshot,readDaily,renderToday,renderHome};
