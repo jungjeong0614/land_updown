@@ -95,11 +95,17 @@ export function mountDashboard(root,{ld,approx,getSaved,toggleFavorite,track=()=
    if(hitKeys.has(apartmentKey(a)))top.append(el('span','신규','pd-new'));
    item.append(top);const k=ld.cityKey(a.pr,a.g),tx=cache.get(k)?.get(apartmentKey(a)),days=tx?recentDays(tx,bounds):[],latest=days[0],previous=days[1];
    if(latest){const price=el('div',undefined,'pd-price');price.append(el('strong',fmt(latest[1])));if(previous){const diff=(latest[1]/previous[1]-1)*100;price.append(el('span',pct(diff),tone(diff)));}item.append(price,note(date(latest[0])+' 계약 · 최신 계약일 중위가'+(previous?' · 직전 거래일 대비':'')));
-    if(isHome){const diff=(latest[1]/a.purchase-1)*100;const summary=el('div',undefined,'pd-home-metrics');summary.append(stat('내 매수가',fmt(a.purchase)),stat('매수가 대비',pct(diff),tone(diff)));item.append(summary);}
+    if(isHome&&(!a.bought||latest[0]>=Number(a.bought.replace(/-/g,'')))){const diff=(latest[1]/a.purchase-1)*100;const summary=el('div',undefined,'pd-home-metrics');summary.append(stat('내 매수가',fmt(a.purchase)),stat('매수가 대비',pct(diff),tone(diff)));item.append(summary);}
    }else item.append(note(groups.get(k)==='error'?'거래 조회 실패':cache.has(k)?monthLabel+' 이후 중개거래 없음':'최근 거래가 조회 중…'));
    body.append(item);
   }
   if(items.length>(isHome?2:4))body.append(link('등록한 '+items.length+'개 단지 전체보기 ›',isHome?'/my-home':'/favorites',isHome?'dashboard_my_home_click':'dashboard_favorites_click',track));
+ }
+ function afterFavoriteToggle(a){
+  paintSaved(favBody,getSaved().favorites,false);paintHero();
+  if(getSaved().favorites.some(x=>apartmentKey(x)===apartmentKey(a))){
+   loadCity(a).catch(()=>groups.set(ld.cityKey(a.pr,a.g),'error')).finally(()=>{if(active)paintSaved(favBody,getSaved().favorites,false);});
+  }
  }
  function paintPeers(){
   peerBody.replaceChildren();
@@ -131,7 +137,7 @@ export function mountDashboard(root,{ld,approx,getSaved,toggleFavorite,track=()=
     try{
      const raw=await ld.load(ld.plan(scope,bounds.year,bounds.month,new Set()),(done,total)=>{if(current()&&all.firstChild)all.firstChild.textContent='전체 비교 조회 중… '+done+' / '+total;},current);
      if(!raw||!current())return;const results=compareFullPeers(raw,a,base,bounds,approx,range);let limit=10;
-     function paint(){all.replaceChildren(note('전체 비교 '+results.length+'개 · 최신 계약일순'));for(const p of results.slice(0,limit)){const row=el('article',undefined,'pd-peer-item'),head=el('div',undefined,'pd-item-head'),name=el('div',undefined,'pd-name');name.append(el('strong',p.a.n),note(areaLabel(p.a)+' · '+date(p.recent[0])+' 계약'));const star=button('',()=>{if(toggleFavorite(p.a)){setStar();paintSaved(favBody,getSaved().favorites,false);paintHero();}});function setStar(){const saved=getSaved().favorites.some(x=>apartmentKey(x)===apartmentKey(p.a));star.textContent=saved?'★':'☆';star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',saved?'관심 아파트 삭제':'관심 아파트 등록');}setStar();head.append(name,star);const metrics=el('div',undefined,'pd-peer-metrics');metrics.append(stat('작년 '+bounds.month+'월 최저가',fmt(p.base[1])),stat('최근 거래가',fmt(p.recent[1])),stat('가격 차이',pct(p.rate),tone(p.rate)));row.append(head,metrics);all.append(row);}if(results.length>limit)all.append(button('더 보기',()=>{limit+=20;paint();track('dashboard_peer_more');}));if(!results.length)all.append(note('조건에 맞는 비교 대상이 없어요.'));}
+     function paint(){all.replaceChildren(note('전체 비교 '+results.length+'개 · 최신 계약일순'));for(const p of results.slice(0,limit)){const row=el('article',undefined,'pd-peer-item'),head=el('div',undefined,'pd-item-head'),name=el('div',undefined,'pd-name');name.append(el('strong',p.a.n),note(areaLabel(p.a)+' · '+date(p.recent[0])+' 계약'));const star=button('',()=>{if(toggleFavorite(p.a)){setStar();afterFavoriteToggle(p.a);}});function setStar(){const saved=getSaved().favorites.some(x=>apartmentKey(x)===apartmentKey(p.a));star.textContent=saved?'★':'☆';star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',saved?'관심 아파트 삭제':'관심 아파트 등록');}setStar();head.append(name,star);const metrics=el('div',undefined,'pd-peer-metrics');metrics.append(stat('작년 '+bounds.month+'월 최저가',fmt(p.base[1])),stat('최근 거래가',fmt(p.recent[1])),stat('가격 차이',pct(p.rate),tone(p.rate)));row.append(head,metrics);all.append(row);}if(results.length>limit)all.append(button('더 보기',()=>{limit+=20;paint();track('dashboard_peer_more');}));if(!results.length)all.append(note('조건에 맞는 비교 대상이 없어요.'));}
      paint();
     }catch{if(current())all.replaceChildren(note('전체 비교 자료 조회 실패 · 다시 시도해 주세요.'));}finally{if(current())showAll.disabled=false;}
    });output.append(showAll,full,all);
@@ -146,7 +152,7 @@ export function mountDashboard(root,{ld,approx,getSaved,toggleFavorite,track=()=
    msg.textContent=failed?'일부 지역 자료 조회 실패 · 확인된 '+count(peers.map(p=>p.row))+'건만 표시':'신규 공개 거래 '+count(peers.map(p=>p.row))+'건';
    const list=el('div',undefined,'pd-peer-list');
    let limit=4;
-   function paintList(){list.replaceChildren();for(const p of peers.slice(0,limit)){const row=el('article',undefined,'pd-peer-item'),head=el('div',undefined,'pd-item-head'),name=el('div',undefined,'pd-name');name.append(el('strong',p.a.n),note(areaLabel(p.a)+' · '+date(p.row[6])+' 계약'));const star=button('',()=>{if(toggleFavorite(p.a)){setStar();paintSaved(favBody,getSaved().favorites,false);paintHero(failed?'error':'ready');}});function setStar(){const saved=getSaved().favorites.some(x=>apartmentKey(x)===apartmentKey(p.a));star.textContent=saved?'★':'☆';star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',saved?'관심 아파트 삭제':'관심 아파트 등록');}setStar();head.append(name,star);const metrics=el('div',undefined,'pd-peer-metrics');metrics.append(stat('작년 '+bounds.month+'월 최저가',fmt(p.base[1])),stat('이번 공개 거래가',fmt(p.row[7])),stat('가격 차이',pct(p.rate),tone(p.rate)));row.append(head,metrics);list.append(row);}if(peers.length>limit)list.append(button('더 보기',()=>{limit+=10;paintList();track('dashboard_peer_more');}));}
+   function paintList(){list.replaceChildren();for(const p of peers.slice(0,limit)){const row=el('article',undefined,'pd-peer-item'),head=el('div',undefined,'pd-item-head'),name=el('div',undefined,'pd-name');name.append(el('strong',p.a.n),note(areaLabel(p.a)+' · '+date(p.row[6])+' 계약'));const star=button('',()=>{if(toggleFavorite(p.a)){setStar();afterFavoriteToggle(p.a);}});function setStar(){const saved=getSaved().favorites.some(x=>apartmentKey(x)===apartmentKey(p.a));star.textContent=saved?'★':'☆';star.setAttribute('aria-pressed',String(saved));star.setAttribute('aria-label',saved?'관심 아파트 삭제':'관심 아파트 등록');}setStar();head.append(name,star);const metrics=el('div',undefined,'pd-peer-metrics');metrics.append(stat('작년 '+bounds.month+'월 최저가',fmt(p.base[1])),stat('이번 공개 거래가',fmt(p.row[7])),stat('가격 차이',pct(p.rate),tone(p.rate)));row.append(head,metrics);list.append(row);}if(peers.length>limit)list.append(button('더 보기',()=>{limit+=10;paintList();track('dashboard_peer_more');}));}
    paintList();output.append(list);
    if(!peers.length&&!failed)output.append(note('조건에 맞는 새로 공개된 거래가 없어요.'));
    paintHero(failed?'error':'ready');
