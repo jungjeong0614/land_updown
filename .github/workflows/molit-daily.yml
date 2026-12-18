@@ -1,8 +1,26 @@
 name: Daily MOLIT public data update
 on:
   schedule:
-    - cron: '0 21 * * *'
+    # Korean time 06:07-20:07 every hour. The freshness guard skips collection after success.
+    - cron: '7 21-23 * * *'
+    - cron: '7 0-11 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force collection even if a verified snapshot is already published today'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/molit-daily.yml'
+      - 'scripts/collect_molit.py'
+      - 'scripts/molit-verify-live.cjs'
+      - 'scripts/seo-live.cjs'
+      - 'scripts/generate-seo-reports.cjs'
+      - 'scripts/publish-seo-reports.sh'
+      - 'scripts/publish_molit.sh'
+      - 'scripts/test-seo-live.cjs'
 permissions:
   contents: write
 concurrency:
@@ -12,16 +30,93 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify report overlay and reject unsafe report content
+        run: node --test scripts/test-seo-live.cjs
+      - name: Bootstrap or repair search reports from the last verified snapshot
+        continue-on-error: true
+        run: bash scripts/publish-seo-reports.sh
+      - name: Check whether today's verified snapshot already exists
+        id: freshness
+        env:
+          FORCE: ${{ inputs.force }}
+        shell: bash
+        run: |
+          echo "day=$(TZ=Asia/Seoul date +%F)" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$FORCE" == "true" ]]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --depth=1 origin refs/heads/molit-data
+          git show FETCH_HEAD:data/live/manifest.json > "$RUNNER_TEMP/molit-current.json"
+          needed=$(node scripts/molit-refresh-needed.cjs "$RUNNER_TEMP/molit-current.json")
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          if [[ "$needed" == "false" ]]; then echo "Today's verified snapshot is already published; skipping collection."; fi
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.freshness.outputs.needed == 'true'
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s scripts -p test_collect_molit.py
+      - name: Check collection and daily freshness rules
+        if: steps.freshness.outputs.needed == 'true'
+        run: |
+          node --test scripts/test-molit-refresh-needed.cjs scripts/test-molit-verify-live.cjs scripts/test-live-api.cjs
+          python -m unittest discover -s scripts -p test_collect_molit.py
+      - name: Restore same-day checkpoint
+        if: steps.freshness.outputs.needed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.force)
+        continue-on-error: true
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: staging/molit-capital
+          key: molit-checkpoint-v1-${{ steps.freshness.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: molit-checkpoint-v1-${{ steps.freshness.outputs.day }}-
+      - name: Mark collection running
+        if: steps.freshness.outputs.needed == 'true'
+        continue-on-error: true
+        run: |
+          rm -f staging/molit-capital/progress.json
+          bash scripts/publish-molit-health.sh running
       - name: Collect complete recent three months
+        id: collect
+        if: steps.freshness.outputs.needed == 'true'
+        timeout-minutes: 35
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
-        run: python scripts/collect_molit.py --capital --months 3 --output staging/molit-capital
+        run: python scripts/collect_molit.py --capital --months 3 --output staging/molit-capital --resume --budget-seconds 1920
+      - name: Preserve verified checkpoint even after failure
+        if: always() && steps.freshness.outputs.needed == 'true' && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        continue-on-error: true
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: staging/molit-capital
+          key: molit-checkpoint-v1-${{ steps.freshness.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify and atomically publish
+        id: publish
+        if: steps.freshness.outputs.needed == 'true' && steps.collect.outcome == 'success'
         run: bash scripts/publish_molit.sh
+      - name: Verify actual production manifest and three province payloads
+        id: live
+        timeout-minutes: 5
+        if: steps.publish.outcome == 'success'
+        env:
+          MOLIT_VERIFY_WAIT: '1'
+        run: |
+          git fetch origin refs/heads/molit-data
+          git show FETCH_HEAD:data/live/manifest.json > "$RUNNER_TEMP/molit-expected.json"
+          node scripts/molit-verify-live.cjs "$RUNNER_TEMP/molit-expected.json"
+      - name: Refresh search reports after verified data publication
+        if: always() && steps.freshness.outputs.needed == 'true'
+        run: bash scripts/publish-seo-reports.sh
+      - name: Record final collection and live verification status
+        if: always() && steps.freshness.outputs.needed == 'true'
+        env:
+          PUBLISH: ${{ steps.publish.outcome }}
+          LIVE: ${{ steps.live.outcome }}
+        run: |
+          if [[ "$LIVE" == "success" ]]; then state=verified
+          elif [[ "$PUBLISH" == "success" ]]; then state=verification_pending
+          else state=failed; fi
+          if [[ "$PUBLISH" == "failure" ]]; then export MOLIT_HEALTH_REASON=publish; fi
+          bash scripts/publish-molit-health.sh "$state"
+

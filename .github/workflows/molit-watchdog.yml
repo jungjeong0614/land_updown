@@ -1,0 +1,59 @@
+name: MOLIT production freshness watchdog
+on:
+  schedule:
+    # Korean time 07:35-20:35; final check 21:05, separately from collector.
+    - cron: '35 22-23 * * *'
+    - cron: '35 0 * * *'
+    - cron: '35 1-11 * * *'
+    - cron: '5 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: molit-watchdog
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SCHEDULE: ${{ github.event.schedule }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the source and live snapshot independently of admin storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_state=unknown
+          if git fetch --depth=1 origin refs/heads/molit-data && git show FETCH_HEAD:data/live/manifest.json > "$RUNNER_TEMP/molit-watch.json"; then
+            if needed=$(node scripts/molit-refresh-needed.cjs "$RUNNER_TEMP/molit-watch.json"); then
+              if [[ "$needed" == "false" ]]; then source_state=fresh; else source_state=stale; fi
+            fi
+          fi
+          expected=()
+          if [[ "$source_state" == "fresh" ]]; then expected=("$RUNNER_TEMP/molit-watch.json"); fi
+          if node scripts/molit-verify-live.cjs "${expected[@]}"; then
+            echo 'Production dataset verified.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo '::warning::MOLIT production dataset is stale or unavailable.'
+          echo 'Production dataset not verified. Check the collector and production endpoint.' >> "$GITHUB_STEP_SUMMARY"
+          hour=$(TZ=Asia/Seoul date +%H)
+          # Only dispatch recovery when source is stale AND no collector is active.
+          if [[ "$source_state" == "stale" ]] && (( 10#$hour < 21 )); then
+            active=$(gh run list --workflow molit-daily.yml --branch main --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')
+            if [[ "$active" == "0" ]]; then
+              gh workflow run molit-daily.yml --ref main -f force=false
+              echo 'Automatic recovery dispatched.' >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo 'Collector already active; no duplicate dispatch.' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          # Fail at the morning/final checkpoints so enabled GitHub Actions failure notifications can alert the owner.
+          if [[ "$SCHEDULE" == "35 0 * * *" || "$SCHEDULE" == "5 12 * * *" || "$hour" == "09" || "$hour" == "21" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo '::error::MOLIT dataset has not been verified at the alert checkpoint.'
+            exit 1
+          fi

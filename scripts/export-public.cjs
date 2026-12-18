@@ -15,8 +15,10 @@ fs.copyFileSync(path.join(root,'toss-app','src','search.js'),path.join(out,'sear
 for(const f of ['buy-core.js','buy-ui.js','buy-ui.css','market-live-core.js'])fs.copyFileSync(path.join(root,'toss-app','src',f),path.join(out,f));
 fs.cpSync(path.join(root,'data'),path.join(out,'data'),{recursive:true,filter:src=>!fs.lstatSync(src).isSymbolicLink()});
 require('./build-seoul-shards.cjs').buildSeoulShards(root,out);
-require('./render-release-history.cjs').renderReleaseHistory(root,out);
+require('./generate-seo-reports.cjs').exportReports(root,out);
 for(const name of required)if(!fs.existsSync(path.join(out,name)))throw Error('Missing exported '+name);
+const complexInfo=JSON.parse(fs.readFileSync(path.join(out,'data','complex-households.json'),'utf8'));
+if(complexInfo.schema!==2||complexInfo.coverage!=='reb_csv'||complexInfo.rows.length<10000||!['seoul','gyeonggi','incheon'].every(p=>complexInfo.rows.some(r=>r[0]===p)))throw Error('Full verified capital-region complex data required before deployment');
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');
 for(const privatePath of ['db','lib','scripts','api','vercel.json','.git'])if(fs.existsSync(path.join(out,privatePath)))throw Error('Unexpected private path '+privatePath);
 console.log('Public static files exported; API handlers remain in project root.');

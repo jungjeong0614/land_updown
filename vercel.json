@@ -3,10 +3,47 @@
   "git": {
     "deploymentEnabled": {
       "dev": false,
-      "molit-data": false
+      "molit-data": false,
+      "dev-web-20261209-11": false,
+      "dev-web-20261209-12": false,
+      "dev-web-20261209-13": false,
+      "dev-web-20261209-14": false,
+      "dev-web-20261210-01": false,
+      "dev-molit-retry-20261210": false,
+      "dev-web-20261210-03": false,
+      "dev-thumbnail-20261210-04": false,
+      "dev-web-20261210-05": false,
+      "dev-web-20261210-06": false,
+      "dev-web-20261210-07": false,
+      "dev-web-20261210-08": false,
+      "dev-seo-20261211-naver": false,
+      "dev-seo-20261211-ai": false,
+      "dev-seo-live-20261215": false,
+      "dev-web-20261215-03": false,
+      "dev-web-20261215-04": false,
+      "dev-households-20261215": false,
+      "dev-complex-meta-20261215-06": false,
+      "dev-complex-filters-20261215-07": false,
+      "dev-molit-resilience-20261216": false
     }
   },
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo-report?file=sitemap.xml"
+    },
+    {
+      "source": "/apartment-rankings.html",
+      "destination": "/api/seo-report?file=apartment-rankings.html"
+    },
+    {
+      "source": "/ranking-:slug([a-z0-9-]+).html",
+      "destination": "/api/seo-report?file=ranking-:slug.html"
+    },
+    {
+      "source": "/market-month-:month([0-9]{6}).html",
+      "destination": "/api/seo-report?file=market-month-:month.html"
+    },
     {
       "source": "/admin",
       "destination": "/admin.html"
@@ -16,9 +53,85 @@
       "destination": "/api/live-data?file=:file"
     }
   ],
-  "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs",
+  "buildCommand": "node scripts/generate-market.cjs && node scripts/export-public.cjs && node scripts/seo-live.cjs build",
   "outputDirectory": "public",
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ]
+    },
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/admin.html",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/admin/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/data/live/:path*",
       "headers": [
@@ -35,6 +148,20 @@
           "value": "nosniff"
         }
       ]
+    },
+    {
+      "source": "/seo-snapshot/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/seo-report.js": {
+      "includeFiles": "market.html"
+    }
+  }
 }
