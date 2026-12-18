@@ -31,3 +31,17 @@ test('monthly market totals use only the latest contract month, independent of d
  assert.equal(s.total,72);assert.equal(s.groups[0].total,52);assert.equal(s.groups[0].rank[0].city,'서초구');
  assert.equal(LandDaily.monthlySummary(null).available,false);
 });
+
+test('top region is the overall monthly winner and retains tied regions',()=>{
+ const m={latest_contract:20261217,partitions:[{province:'seoul',city:'마포구',month:202612,trades:40},{province:'gyeonggi',city:'화성시',month:202612,trades:40},{province:'incheon',city:'부평구',month:202612,trades:20}]};
+ assert.deepEqual(LandDaily.topRegions(LandDaily.monthlySummary(m)).map(x=>x.city),['마포구','화성시']);
+ assert.deepEqual(LandDaily.topRegions(LandDaily.monthlySummary(null)),[]);
+});
+test('rise leaders compare all three same-date reports and preserve display ties',()=>{
+ const row=(p,region,rise,date='2026.12.17')=>LandDaily.parseRiseRow(p,['1',region,'동','단지','84','4.60억 (2025.09.10)','11.50억 (2026.10.27)','11.10억 (2026.10.30)',rise],date);
+ const a=row('seoul','서울 마포구','+126.6%'),b=row('gyeonggi','경기 성남시','+150.0%'),c=row('incheon','인천 연수구','+80.7%');
+ assert.deepEqual(LandDaily.riseLeaders([a,b,c]),[b]);
+ assert.equal(LandDaily.riseLeaders([a,b,{...c,rise:150}]).length,2);
+ assert.throws(()=>LandDaily.riseLeaders([a,b,{...c,date:'2026.12.16'}]));
+ assert.throws(()=>LandDaily.parseRiseRow('seoul',[],a.date));
+});
