@@ -37,6 +37,26 @@
       "destination": "/api/today-home"
     },
     {
+      "source": "/today",
+      "destination": "/api/today-home?route=today"
+    },
+    {
+      "source": "/search",
+      "destination": "/api/today-home?route=search"
+    },
+    {
+      "source": "/buy",
+      "destination": "/api/today-home?route=buy"
+    },
+    {
+      "source": "/my-home",
+      "destination": "/api/today-home?route=home"
+    },
+    {
+      "source": "/favorites",
+      "destination": "/api/today-home?route=favorites"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/seo-report?file=sitemap.xml"
     },
@@ -172,6 +192,24 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/my-home",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/favorites",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
