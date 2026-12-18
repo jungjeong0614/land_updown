@@ -33,6 +33,10 @@
       "destination": "/api/today-home"
     },
     {
+      "source": "/index.html",
+      "destination": "/api/today-home"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/seo-report?file=sitemap.xml"
     },
