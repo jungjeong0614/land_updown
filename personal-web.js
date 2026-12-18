@@ -1,3 +1,4 @@
+import {mountDashboard} from './personal-dashboard.js?v=20261218-07';
 import {mountBuy} from './buy-ui-web.js?v=20261218-06';
 import {loadHouseholds,complexMetadataLabel} from './household-data.js?v=20261215-07';
 import {apartmentKey,apartmentIdentity,fromRaw,parseSaved,purchaseAmount,tradeStats,gain,peerDefaults,purchaseMonthBounds,comparePeers,upsertHome,sortFavorites} from './personal-data.js?v=ui-2';
@@ -56,7 +57,7 @@ function syncTab(){
  if(disposeBuy){disposeBuy();disposeBuy=null;}if(disposeDaily){disposeDaily();disposeDaily=null;}tab=next;generation++;picking=defaultPicker(tab);editing=null;peerSeen.clear();peerOptions.clear();peerLimits.clear();clearCaches();
  search.hidden=tab!=='search';root.hidden=tab==='search'||tab==='today';$('today-panel').hidden=tab!=='today';
  for(const a of document.querySelectorAll('[data-personal-tab]')){if(a.dataset.personalTab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
- if(tab==='today'){disposeDaily=window.LandDaily.mount($('today-panel'),ld,{favorites:()=>data.favorites});}else if(tab==='buy'){track('buy_analysis_view');const entry=buyEntry;buyEntry=null;disposeBuy=mountBuy(root,{ld,approx,fallback:'2026.12.02',naver:a=>bridge.naverLink({province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j}),getFavorites:()=>data.favorites,toggleFavorite:toggle,track,initialMode:entry?.mode,initialApartment:entry?.a});}else if(tab!=='search'){root.classList.remove('buy-ui');track(tab==='home'?'my_home_view':'favorite_view');render();}else{updateStars();bridge.ensureSearch();}
+ if(tab==='today'){const parent=$('today-panel');const disposeMarket=window.LandDaily.mount(parent,ld,{favorites:()=>data.favorites});const disposeDashboard=mountDashboard(parent,{ld,approx,getSaved:()=>data,toggleFavorite:toggle,track,readable:storageReadable,storageError});disposeDaily=()=>{disposeDashboard();disposeMarket();};}else if(tab==='buy'){track('buy_analysis_view');const entry=buyEntry;buyEntry=null;disposeBuy=mountBuy(root,{ld,approx,fallback:'2026.12.02',naver:a=>bridge.naverLink({province:a.pr,gu:a.g,dong:a.d,name:a.n,area:a.a,j:a.j}),getFavorites:()=>data.favorites,toggleFavorite:toggle,track,initialMode:entry?.mode,initialApartment:entry?.a});}else if(tab!=='search'){root.classList.remove('buy-ui');track(tab==='home'?'my_home_view':'favorite_view');render();}else{updateStars();bridge.ensureSearch();}
 }
 window.addEventListener('popstate',syncTab);
 function picker(container){
@@ -111,4 +112,5 @@ async function render(){
  if(session===generation&&kind==='favorites'&&favoriteSort!=='added'){const boxes=new Map(pending.map(([a,b,box])=>[key(a),box]));for(const a of sortFavorites(data[kind],sortStats,favoriteSort))root.append(boxes.get(key(a)));}
 }
 syncTab();
+
 

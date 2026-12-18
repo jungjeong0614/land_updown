@@ -182,5 +182,6 @@
    date.onchange=()=>{limit=30;choose()};for(const x of [region,kind,band,direct])x.onchange=()=>{limit=30;render()};
    load();return ()=>{active=false;seq++;if(pre){brief.remove();root.removeEventListener('click',onTopic);if(staticBrief)staticBrief.hidden=false;}else root.replaceChildren()};
  }
- g.LandDaily={mount,filterRows,count,validRef,monthlySummary,topRegions,parseRiseRow,riseLeaders};
+ g.LandDaily={mount,filterRows,count,validRef,getReport,monthlySummary,topRegions,parseRiseRow,riseLeaders};
 })(globalThis);
+

@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'public');
-const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html','personal-web.js','personal-web.css','layout-fixes.css','search-web.js','search-web.css','share-public.js','web-route.js','daily-web.js','daily-web.css'];
+const required=['index.html','market.html','guide.html','privacy.html','admin.html','ads.txt','robots.txt','sitemap.xml','data-loader.js','content-analytics.js','feedback.js','naver-complex-registry.js','admin-analytics.js','admin-data.js','admin-feedback.js','admin-utm.js','coupang-banner.html','personal-web.js','personal-web.css','layout-fixes.css','search-web.js','search-web.css','share-public.js','web-route.js','daily-web.js','daily-web.css','personal-dashboard.js','personal-dashboard.css'];
 for(const name of required)if(!fs.statSync(path.join(root,name)).isFile())throw Error('Missing public file '+name);
 if(fs.existsSync(out))throw Error('Unexpected pre-existing public output; refusing overwrite');
 fs.mkdirSync(out);
@@ -22,4 +22,5 @@ if(complexInfo.schema!==2||complexInfo.coverage!=='reb_csv'||complexInfo.rows.le
 if(!fs.existsSync(path.join(out,'data','v2','seoul-default-202509-int.json')))throw Error('Missing initial search data');
 for(const privatePath of ['db','lib','scripts','api','vercel.json','.git'])if(fs.existsSync(path.join(out,privatePath)))throw Error('Unexpected private path '+privatePath);
 console.log('Public static files exported; API handlers remain in project root.');
+
 
