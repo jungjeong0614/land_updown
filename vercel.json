@@ -174,7 +174,7 @@
   ],
   "functions": {
     "api/seo-report.js": {
-      "includeFiles": "market.html"
+      "includeFiles": "{market.html,public/seo-snapshot/**}"
     },
     "api/today-home.js": {
       "includeFiles": "{index.html,public/today-snapshot.json}"

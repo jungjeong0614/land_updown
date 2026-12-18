@@ -46,3 +46,4 @@
 .daily-rank-card a{overflow-wrap:anywhere}
 .daily-static-brief[hidden]{display:none!important}
 @media(max-width:600px){.daily-leaders-three{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-leaders-three .daily-leader-rise{grid-column:1/-1}}
+.daily-analysis-summary{color:#34465b;font-size:13px;line-height:1.65;margin:10px 0 16px}
