@@ -1,6 +1,6 @@
 'use strict';
 const upstream='https://raw.githubusercontent.com/jungjeong0614/land_updown/molit-data/data/live/';
-const allowed=file=>file==='manifest.json'||file==='health.json'||/^(seoul|gyeonggi|incheon)-20\d{2}(0[1-9]|1[0-2])-[a-f0-9]{24}\.json$/.test(file);
+const allowed=file=>file==='manifest.json'||file==='health.json'||/^daily-[a-f0-9]{24}\.json$/.test(file)||/^(seoul|gyeonggi|incheon)-20\d{2}(0[1-9]|1[0-2])-[a-f0-9]{24}\.json$/.test(file);
 module.exports=async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','*');
  res.setHeader('Access-Control-Allow-Methods','GET, HEAD, OPTIONS');
@@ -31,3 +31,4 @@ module.exports=async(req,res)=>{
   return res.status(200).send(bytes);
  }catch(e){res.setHeader('Cache-Control','no-store');return res.status(503).json({error:'검증된 최신 자료를 일시적으로 조회할 수 없습니다.'});}
 };
+
