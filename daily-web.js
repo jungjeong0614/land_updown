@@ -77,7 +77,7 @@
    themes.append(topicGrid);
    const pre=root.querySelector('[data-today-static]'),staticBrief=pre?.querySelector('.daily-static-brief');
    const onTopic=e=>{const a=e.target.closest('a[data-today-topic]');if(a&&pre?.contains(a))g.landEvent?.('today_topic_click',{province:a.dataset.province,content_type:a.dataset.todayTopic,content_id:a.dataset.contentId});};
-   if(pre){brief.hidden=true;root.append(brief);root.addEventListener('click',onTopic);}else root.replaceChildren(heading,freshness,leaders,market,themes,marketDetails,brief);
+   if(pre){brief.hidden=true;const insert=pre.querySelector('[data-daily-insert]');if(insert)insert.append(brief);else root.append(brief);root.addEventListener('click',onTopic);}else {root.replaceChildren(heading,freshness,brief);const a=el('a','계약일별 실거래 확인 →');a.href='/today?today_region='+chosenProvince;root.append(a);const b=el('a','월별 시장 동향 →');b.href='/market.html';root.append(b);}
    const paintMarket=m=>{
      const epoch=++marketEpoch;leaders.replaceChildren();market.replaceChildren();marketDetails.replaceChildren();
      const summary=monthlySummary(m);
@@ -155,12 +155,13 @@
      const rank=new Map();for(const r of rows){const k=labels[r[0]]+' '+r[1];rank.set(k,(rank.get(k)||0)+r[10]);}
      const groups=el('div',undefined,'daily-regions');groups.append(el('h3','지역별 공개 추가 기록'));for(const [k,v] of [...rank].sort((a,b)=>b[1]-a[1]).slice(0,10)){const row=el('p',k+' '+v+'건');groups.append(row)}content.append(groups);
      const shareData=()=>({title:shown.date+' 공개 추가 거래',subtitle:labels[region.value]+' · '+(kind.value==='all'?'전체':kind.value==='high'?'이전 최고 초과':'이전 최저 미만')+' · '+band.options[band.selectedIndex].textContent+' · '+(direct.checked?'직거래 포함':'직거래 제외')+' · '+count(rows)+'건',lines:rows.slice(0,5).map(r=>r[3]+' '+r[4]+'㎡ · '+LandShare.money(r[7])+' · '+fmtDate(r[6])),foot:'수집본 비교 · 국토부 실거래 · 계약일 별도 표시',url:(()=>{const u=new URL(LandShare.link('today?'+new URLSearchParams({day:shown.date,region:region.value,kind:kind.value,band:band.value,direct:direct.checked?'1':'0'})),location.origin);u.searchParams.set('today_region',region.value);return u.href})()});
-     content.append(button('브리핑 공유',()=>LandShare.show(shareData())));
+     content.append(button('브리핑 공유',()=>LandShare.show({...shareData(),type:'daily_brief'})));
+     if(rank.size)groups.append(button('지역별 순위 공유',()=>LandShare.show({...shareData(),title:'지역별 공개 추가 기록',lines:[...rank].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+' '+v+'건'),type:'daily_rank'})));
      if(!rows.length)content.append(el('p','해당 조건의 추가 기록이 없어요.'));
      for(const r of rows.slice(0,limit)){
        const row=el('article',undefined,'daily-trade'),top=el('div');top.append(el('strong',r[3]),el('small',labels[r[0]]+' '+r[1]+' '+r[2]));
        const detail=el('div');detail.append(el('strong',LandShare.money(r[7])),el('small',r[4]+'㎡ · '+(r[8]??'미상')+'층 · '+fmtDate(r[6])+' 계약 · '+(r[9]?'중개':'직거래')+(r[10]>1?' · '+r[10]+'건':'')+(r[11]==='high'?' · 이전 최고 초과':r[11]==='low'?' · 이전 최저 미만':'')));
-       row.append(top,detail,button('공유',()=>LandShare.show({...shareData(),title:r[3]+' 실거래',subtitle:labels[r[0]]+' '+r[1]+' · '+r[4]+'㎡',lines:[LandShare.money(r[7])+' · '+fmtDate(r[6])+' 계약'],foot:'국토부 실거래 · 수집 '+shown.date})));content.append(row);
+       row.append(top,detail,button('공유',()=>LandShare.show({...shareData(),title:r[3]+' 실거래',type:'daily_trade',subtitle:labels[r[0]]+' '+r[1]+' · '+r[4]+'㎡',lines:[LandShare.money(r[7])+' · '+fmtDate(r[6])+' 계약'],foot:'국토부 실거래 · 수집 '+shown.date})));content.append(row);
      }
      if(rows.length>limit)content.append(button('더 보기',()=>{limit+=30;render()}));
    };
@@ -168,12 +169,12 @@
       try{const report=await getReport(ref,origin);if(!active||token!==seq)return;shown=report;if(staticBrief&&report.compared_partitions)staticBrief.hidden=true;status.textContent='비교 기간: '+time(report.previous_collected_at)+' ~ '+time(report.collected_at)+' · 기준 없는 파티션 '+report.uncompared_partitions+'개 제외 · 감소 기록 '+report.removed_records+'건';if(!report.compared_partitions){shown=null;status.textContent='같은 기간의 비교 자료가 없어 집계할 수 없어요.';}render()}catch(e){if(active&&token===seq)status.textContent=e.message+' · 새로 확인해 주세요.'}
    }
    async function load(force=false){const token=++seq;shown=null;content.replaceChildren();status.textContent='수집 상태 확인 중…';await ld.refreshLive(force);if(!active||token!==seq)return;const info=ld.liveInfo();manifest=info.manifest;
-     if(!manifest){if(!pre)paintMarket(null);controls.hidden=true;freshness.textContent='최신 운영 데이터 조회 실패';status.textContent='확인 가능한 브리핑이 없어요.';return}
+     if(!manifest){controls.hidden=true;freshness.textContent='최신 운영 데이터 조회 실패';status.textContent='확인 가능한 브리핑이 없어요.';return}
      freshness.textContent='최근 수집 '+time(manifest.collected_at)+' · 최신 계약일 '+fmtDate(manifest.latest_contract)+(info.state!=='published'?' · 이전 확인 자료':'');
-     if(!pre)paintMarket(manifest);refs=(Array.isArray(manifest.daily_reports)?manifest.daily_reports:[]).filter(validRef);controls.hidden=!refs.length;
+     refs=(Array.isArray(manifest.daily_reports)?manifest.daily_reports:[]).filter(validRef);controls.hidden=!refs.length;
      date.replaceChildren(...refs.map(r=>{const o=el('option',r.date);o.value=r.date;return o}));
      if(refs.some(x=>x.date===params.get('day')))date.value=params.get('day');else if(params.get('day')&&refs.length){const unavailable=el('option','공유 수집일 조회 불가');unavailable.value='';date.prepend(unavailable);date.value='';status.textContent='공유된 수집일의 브리핑을 조회할 수 없어요. 다른 수집일을 선택해 주세요.';return;}
-     if(!refs.length){brief.hidden=true;return}brief.hidden=false;
+     if(!refs.length){brief.hidden=false;status.textContent='신규 공개 거래 비교 자료가 아직 없습니다. 아래는 계약일 기준 확인된 거래입니다.';return}brief.hidden=false;
      if(refs[0].collected_at!==manifest.collected_at)freshness.textContent+=' · 최신 브리핑 준비 중';
      choose();
    }

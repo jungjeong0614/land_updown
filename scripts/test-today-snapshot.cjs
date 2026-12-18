@@ -22,10 +22,10 @@ test('actual aggregate, apartment area deduplication, rise formula, bands',()=>{
 test('first HTML contains data and preserves existing identity',()=>{
  const html=renderHome(template,s);
  assert.match(html,/id="today-panel" aria-label="오늘의 부동산">/);
- assert.match(html,/테스트 &lt;단지&gt;/);assert.match(html,/83\.3%/);assert.match(html,/6억 → 11억/);
+ assert.match(html,/테스트 &lt;단지&gt;/);assert.match(html,/12억/);assert.match(html,/2026.12.12/);assert.match(html,/data-land-share=/);
  assert.match(html,/id="search" hidden/);assert.match(html,/ca-pub-9419624407917113/);
- assert.match(html,/rel="canonical"/);assert.match(html,/서울 월별 실거래량/);
- assert.match(html,/지역별 상승률 TOP 5/);assert.match(html,/가격대별 상승률 TOP 5/);
+ assert.match(html,/rel="canonical"/);assert.match(html,/서울 현재 확인된 중개거래/);
+ assert.match(html,/거래량 많은 지역 TOP 10/);assert.match(html,/최고가 거래 TOP 12/);assert.doesNotMatch(html,/월별 실거래량/);
  assert.doesNotMatch(html,/<단지>/);assert.doesNotMatch(html,/daily-analysis-summary|비교 브리핑은|숫자보다 중요한 비교 기준/);assert.match(html,/data-today-province="seoul"/);assert.doesNotMatch(html,/<h4>경기/);
 });
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},end(b){this.body=b;return this}}}
@@ -40,6 +40,8 @@ test('published HTML, HEAD and fallback on upstream failure',async()=>{
  const e=response();await h2({method:'GET'},e);assert.equal(e.code,200);assert.equal(e.headers['X-Today-Snapshot'],'build_fallback');
 });
 
-test('region filter and regional apartment leader',()=>{const html=renderHome(template,s,'gyeonggi');assert.match(html,/data-today-province="gyeonggi"/);assert.match(html,/경기 월별 실거래량/);assert.match(html,/경기 단지/);assert.doesNotMatch(html,/테스트 &lt;단지&gt;/);assert.match(renderHome(template,s,'all'),/수도권 월별 실거래량/);assert.match(renderHome(template,s,'incheon'),/인천 월별 실거래량/);assert.match(renderHome(template,s,'invalid'),/data-today-province="seoul"/);});
+test('region filter and regional apartment leader',()=>{const html=renderHome(template,s,'gyeonggi');assert.match(html,/data-today-province="gyeonggi"/);assert.match(html,/경기 현재 확인된 중개거래/);assert.match(html,/경기 단지/);assert.doesNotMatch(html,/테스트 &lt;단지&gt;/);assert.match(renderHome(template,s,'all'),/수도권 현재 확인된 중개거래/);assert.match(renderHome(template,s,'incheon'),/인천 현재 확인된 중개거래/);assert.match(renderHome(template,s,'invalid'),/data-today-province="seoul"/);});
 
-test('clean today links and direct search route SSR',async()=>{const h=createHandler({fetchRemote:async()=>s,template:()=>template,fallback:()=>s});const a=response();await h({method:'GET',query:{route:'today',today_region:'gyeonggi'}},a);assert.equal(a.code,200);assert.match(a.body,/href="\/today\?today_region=gyeonggi"/);assert.match(a.body,/href="\/search\?filters=/);assert.doesNotMatch(a.body,/href="\/#(?:today|search|buy|my-home|favorites)/);const b=response();await h({method:'GET',query:{route:'search'}},b);assert.equal(b.code,200);assert.match(b.body,/id="search">/);assert.match(b.body,/id="today-panel" aria-label="오늘의 부동산" hidden/);assert.match(b.body,/data-personal-tab="search" aria-current="page"/);});
+test('clean today links and direct search route SSR',async()=>{const h=createHandler({fetchRemote:async()=>s,template:()=>template,fallback:()=>s});const a=response();await h({method:'GET',query:{route:'today',today_region:'gyeonggi'}},a);assert.equal(a.code,200);assert.match(a.body,/href="\/today\?today_region=gyeonggi"/);assert.match(a.body,/href="\/market.html"/);assert.doesNotMatch(a.body,/href="\/#(?:today|search|buy|my-home|favorites)/);const b=response();await h({method:'GET',query:{route:'search'}},b);assert.equal(b.code,200);assert.match(b.body,/id="search">/);assert.match(b.body,/id="today-panel" aria-label="오늘의 부동산" hidden/);assert.match(b.body,/data-personal-tab="search" aria-current="page"/);});
+
+test('contract day aggregation and historic data are explicit',()=>{const day=s.contract_days[0];assert.equal(day.day,20261212);assert.equal(day.regions.reduce((n,r)=>n+r.count,0),3);assert.equal(day.regions.find(r=>r.p==='gyeonggi').high,1);assert.match(renderHome(template,s,'all','today','20261210'),/2026.12.10/);assert.match(renderHome(template,s,'all','today','20261201'),/공유된 계약일 자료는 현재 제공되지/);});
