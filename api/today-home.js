@@ -11,6 +11,7 @@ async function remote(){
 }
 const readTemplate=()=>fs.readFileSync(path.join(root,'index.html'),'utf8');
 const readFallback=()=>JSON.parse(fs.readFileSync(path.join(root,'public/today-snapshot.json'),'utf8'));
+const enriched=s=>s?.regionRanks?.every(r=>Array.isArray(r.aptTop));
 const freshness=s=>s?.collected_at?Date.parse(s.collected_at):0;
 function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFallback}={}){
  let last=null;
@@ -19,10 +20,11 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
   if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
   try{const local=fallback();if(validSnapshot(local))s=local;}catch{}
   if(last&&(!s||freshness(last)>freshness(s)))s=last;
-  try{const next=await fetchRemote();if(!validSnapshot(next)||next.source!=='MOLIT')throw Error('invalid_snapshot');if(s&&freshness(next)<freshness(s))throw Error('older_snapshot');s=last=next;}catch(e){source=last&&s===last?'last_good':'build_fallback';reason=String(e.name==='TimeoutError'?'timeout':e.message).slice(0,80);}
+  try{const next=await fetchRemote();if(!validSnapshot(next)||next.source!=='MOLIT')throw Error('invalid_snapshot');if(s&&freshness(next)<freshness(s))throw Error('older_snapshot');if(s&&freshness(next)===freshness(s)&&enriched(s)&&!enriched(next)){source='build_fallback';}else s=last=next;}catch(e){source=last&&s===last?'last_good':'build_fallback';reason=String(e.name==='TimeoutError'?'timeout':e.message).slice(0,80);}
   try{
    if(!s)throw Error('missing_snapshot');
-   const html=renderHome(template(),s);
+   const region=req.query?.today_region??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('today_region');
+   const html=renderHome(template(),s,region||'seoul');
    const elapsed=Date.now()-started;
    res.setHeader('Content-Type','text/html; charset=utf-8');
    res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=300, stale-while-revalidate=86400':'public, max-age=0, s-maxage=30, stale-while-revalidate=120');

@@ -24,18 +24,20 @@ test('first HTML contains data and preserves existing identity',()=>{
  assert.match(html,/id="today-panel" aria-label="오늘의 부동산">/);
  assert.match(html,/테스트 &lt;단지&gt;/);assert.match(html,/83\.3%/);assert.match(html,/6억 → 11억/);
  assert.match(html,/id="search" hidden/);assert.match(html,/ca-pub-9419624407917113/);
- assert.match(html,/rel="canonical"/);assert.match(html,/수도권 월별 실거래량/);
+ assert.match(html,/rel="canonical"/);assert.match(html,/서울 월별 실거래량/);
  assert.match(html,/지역별 상승률 TOP 5/);assert.match(html,/가격대별 상승률 TOP 5/);
- assert.doesNotMatch(html,/<단지>/);
+ assert.doesNotMatch(html,/<단지>/);assert.doesNotMatch(html,/daily-analysis-summary|비교 브리핑은|숫자보다 중요한 비교 기준/);assert.match(html,/data-today-province="seoul"/);assert.doesNotMatch(html,/<h4>경기/);
 });
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},end(b){this.body=b;return this}}}
 test('published HTML, HEAD and fallback on upstream failure',async()=>{
  let fail=false;
  const h=createHandler({fetchRemote:async()=>{if(fail)throw Error('test upstream');return s},template:()=>template,fallback:()=>null});
- const a=response();await h({method:'GET'},a);assert.equal(a.code,200);assert.equal(a.headers['X-Today-Snapshot'],'published');assert.match(a.body,/테스트/);
+ const a=response();await h({method:'GET'},a);assert.equal(a.code,200);assert.equal(a.headers['X-Today-Snapshot'],'published');assert.match(a.body,/테스트/);assert.match(a.body,/data-today-province="seoul"/);const scoped=response();await h({method:'GET',query:{today_region:'incheon'}},scoped);assert.equal(scoped.code,200);assert.match(scoped.body,/data-today-province="incheon"/);
  fail=true;const b=response();await h({method:'GET'},b);assert.equal(b.code,200);assert.equal(b.headers['X-Today-Snapshot'],'last_good');
  const c=response();await h({method:'HEAD'},c);assert.equal(c.body,undefined);
  const d=response();await h({method:'POST'},d);assert.equal(d.code,405);
  const h2=createHandler({fetchRemote:async()=>{throw Error('test upstream')},template:()=>template,fallback:()=>s});
  const e=response();await h2({method:'GET'},e);assert.equal(e.code,200);assert.equal(e.headers['X-Today-Snapshot'],'build_fallback');
 });
+
+test('region filter and regional apartment leader',()=>{const html=renderHome(template,s,'gyeonggi');assert.match(html,/data-today-province="gyeonggi"/);assert.match(html,/경기 월별 실거래량/);assert.match(html,/경기 단지/);assert.doesNotMatch(html,/테스트 &lt;단지&gt;/);assert.match(renderHome(template,s,'all'),/수도권 월별 실거래량/);assert.match(renderHome(template,s,'incheon'),/인천 월별 실거래량/);assert.match(renderHome(template,s,'invalid'),/data-today-province="seoul"/);});
