@@ -1,1 +1,1 @@
-{"schema":1,"state":"running","updated_at":"2026-12-19T01:31:43.980Z","completed":null,"total":null,"failed":null,"reason":null}
+{"schema":1,"state":"verification_pending","updated_at":"2026-12-19T01:35:02.675Z","completed":249,"total":249,"failed":0,"reason":"verification"}
