@@ -87,6 +87,14 @@ function renderHome(template,s,province='seoul',view='today',day=''){
  if(view==='today')return html;
  const path={search:'/search',buy:'/buy',home:'/my-home',favorites:'/favorites'}[view];if(!path)return html;
  let page=html.replace('id="today-panel" aria-label="오늘의 부동산">','id="today-panel" aria-label="오늘의 부동산" hidden>').replace('data-personal-tab="today" aria-current="page"','data-personal-tab="today"').replace('data-personal-tab="'+view+'"','data-personal-tab="'+view+'" aria-current="page"').replace('rel="canonical" href="https://land-updown.vercel.app/"','rel="canonical" href="https://land-updown.vercel.app'+path+'"');
+ const meta={search:['수도권 아파트 실거래가 상승률 비교 | 상승률 판독기','서울·경기·인천 아파트를 계약월, 매매가, 평형, 지역별로 검색하고 기준 거래 이후 최고 실거래가와 상승률을 비교하세요.'],buy:['예산별 아파트 찾기·매수 적정가 비교 | 상승률 판독기','서울·경기·인천 아파트를 예산별로 비교하고 국토교통부 실거래가를 바탕으로 매수 희망 가격과 거래 가격을 비교하세요.']}[view];
+ if(meta){
+  const url='https://land-updown.vercel.app'+path;
+  page=page.replace(/<title>[^<]*<\/title>/,()=>'<title>'+esc(meta[0])+'</title>').replace(/(<meta name="description" content=")[^"]*(">)/,(_,a,b)=>a+esc(meta[1])+b);
+  for(const [key,value] of [['og:title',meta[0]],['og:description',meta[1]],['og:url',url],['twitter:title',meta[0]],['twitter:description',meta[1]]]){
+   const pattern=new RegExp('(<meta (?:property|name)="'+key+'" content=")[^"]*(">)');page=page.replace(pattern,(_,a,b)=>a+esc(value)+b);
+  }
+ }
  if(view==='search')page=page.replace('id="search" hidden','id="search"');
  return page;
 }
