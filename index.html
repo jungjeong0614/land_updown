@@ -39,6 +39,8 @@ if(enabled)start();
 document.addEventListener('DOMContentLoaded',()=>{const panel=document.getElementById('analytics-choice'),settings=document.getElementById('analytics-settings');let choice=null;try{choice=localStorage.getItem(key)}catch(e){}panel.hidden=choice!==null;settings.onclick=()=>{panel.hidden=!panel.hidden};document.getElementById('analytics-yes').onclick=()=>{enabled=true;try{localStorage.setItem(key,'yes')}catch(e){}window['ga-disable-'+id]=false;if(window.landAnalyticsStarted){gtag('consent','update',{analytics_storage:'granted'});gtag('event','page_view',{...analyticsLanding()});}else start();panel.hidden=true;};document.getElementById('analytics-no').onclick=()=>{enabled=false;window['ga-disable-'+id]=true;try{localStorage.setItem(key,'no')}catch(e){}panel.hidden=true;};});
 })();
 </script><script src="/feedback.js" defer></script><meta name="google-adsense-account" content="ca-pub-9419624407917113">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9419624407917113"
+     crossorigin="anonymous"></script>
 <script src="/content-analytics.js" defer></script>
 <meta name="google-site-verification" content="tDnE-BCsNJ-cSIxx6vWLsZiQ2IkDeBnpYrudBN5OQqI" />
 <meta name="google-site-verification" content="JQzcH8pNPTgigOFYopEwlt31NqpqmFNgcB8l5rXiOt4" />
