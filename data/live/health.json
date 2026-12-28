@@ -1,1 +1,1 @@
-{"schema":1,"state":"running","updated_at":"2026-12-28T16:02:05.870Z","completed":null,"total":null,"failed":null,"reason":null}
+{"schema":1,"state":"failed","updated_at":"2026-12-28T16:20:45.373Z","completed":0,"total":249,"failed":3,"reason":"connection"}
