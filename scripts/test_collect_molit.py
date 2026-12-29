@@ -110,3 +110,18 @@ class RecoveryTest(unittest.TestCase):
 
 if __name__=="__main__": unittest.main()
 
+
+
+class HistoricalCacheTest(unittest.TestCase):
+    def test_retry_only_unreconciled_checkpoint(self):
+        from collections import Counter
+        from collect_molit import reusable_snapshot
+        from publish_molit import fingerprint
+        row = ["성동구", "테스트동", "테스트", 59, "1", []]
+        trades = [[20261101, 60000+i, 4, 1] for i in range(113)]
+        baseline = Counter((fingerprint("seoul",row),tuple(tx)) for tx in trades)
+        snapshot = {"province":"seoul", "rows":[row]}
+        row[5] = trades[:49]+[trades[0]]*64
+        self.assertFalse(reusable_snapshot(snapshot,baseline))
+        row[5] = trades[:112]
+        self.assertTrue(reusable_snapshot(snapshot,baseline))
