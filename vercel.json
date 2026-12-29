@@ -28,6 +28,7 @@
     }
   },
   "rewrites": [
+    {"source":"/insights/:edition([0-9]{4}-[0-9]{2}-[0-9]{2})","destination":"/api/today-home?route=journal&edition=:edition"},
     {"source":"/insights","destination":"/api/today-home?route=insights"},
     {"source":"/insights/volume","destination":"/api/today-home?route=volume"},
     {"source":"/insights/mapo-yeongdeungpo","destination":"/api/today-home?route=districts"},

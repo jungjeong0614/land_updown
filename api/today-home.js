@@ -18,6 +18,9 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
  return async(req,res)=>{
   const started=Date.now();let reason='',source='published',s=null;
   if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
+  const journal=require('../scripts/journal.cjs');
+  const route=req.query?.route;
+  const pending=(route==='journal'||route==='insights')?journal.archive():null;
   try{const local=fallback();if(validSnapshot(local))s=local;}catch{}
   if(last&&(!s||freshness(last)>freshness(s)))s=last;
   try{const next=await fetchRemote();if(!validSnapshot(next)||next.source!=='MOLIT')throw Error('invalid_snapshot');if(s&&enriched(s)&&!enriched(next))throw Error('daily_snapshot_pending');if(s&&freshness(next)<freshness(s))throw Error('older_snapshot');if(s&&freshness(next)===freshness(s)&&enriched(s)&&!enriched(next)){source='build_fallback';}else s=last=next;}catch(e){source=last&&s===last?'last_good':'build_fallback';reason=String(e.name==='TimeoutError'?'timeout':e.message).slice(0,80);}
@@ -26,8 +29,24 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
    const region=req.query?.today_region??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('today_region');
    const view=req.query?.route||new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('route')||'today';
    const day=req.query?.contract_day??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('contract_day');
-   const html=['insights','volume','districts'].includes(view)
-    ?require('../scripts/insights.cjs').page(s,view,fs.readFileSync(path.join(root,'gwanak-prugio-59.html'),'utf8'))
+   const issues=await pending||journal.seed;
+   if(view==='insights'&&s.journalHead?.date>issues[0].date){
+    res.setHeader('Cache-Control','no-store');
+    return res.status(503).end('분석 목록을 다시 불러오고 있습니다.');
+   }
+   let edition=null;
+   if(view==='journal'){
+    const key=req.query?.edition;
+    const i=issues.findIndex(x=>x.date===key);
+    if(i<0){
+     const missing=journal.dayOK(key)&&key>issues[0].date&&key<=s.journalHead?.date;
+     res.setHeader('Cache-Control','no-store');
+     return res.status(missing?503:404).end();
+    }
+    edition=journal.article(issues,i);
+   }
+   const html=['journal','insights','volume','districts'].includes(view)
+    ?require('../scripts/insights.cjs').page(s,view,fs.readFileSync(path.join(root,'gwanak-prugio-59.html'),'utf8'),issues,edition)
     :renderHome(template(),s,region||'seoul',view,day||'');
    const elapsed=Date.now()-started;
    res.setHeader('Content-Type','text/html; charset=utf-8');

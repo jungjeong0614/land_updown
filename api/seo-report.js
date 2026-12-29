@@ -12,8 +12,9 @@ module.exports=async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Content-Type',file==='sitemap.xml'?'application/xml; charset=utf-8':'text/html; charset=utf-8');
  let body,source='published';const started=Date.now();
- try{const p=JSON.parse(await bounded(upstream+(file==='sitemap.xml'?'manifest.json':file+'.json'),350000));if(file==='sitemap.xml'){if(!validIndex(p))throw Error('Invalid index');body=sitemap(p.files);}else{if(!validPayload(p,file))throw Error('Invalid report');body=renderReport(p.report,p.report.related,p.latest_contract,template(),true);}}
+ try{const p=JSON.parse(await bounded(upstream+(file==='sitemap.xml'?'manifest.json':file+'.json'),350000));if(file==='sitemap.xml'){if(!validIndex(p))throw Error('Invalid index');body=require('../scripts/journal.cjs').sitemap(sitemap(p.files),p.editions);}else{if(!validPayload(p,file))throw Error('Invalid report');body=renderReport(p.report,p.report.related,p.latest_contract,template(),true);}}
  catch{source='build-fallback';try{body=fs.readFileSync(path.join(__dirname,'../public/seo-snapshot',file),'utf8');if(!body||Buffer.byteLength(body)>350000)throw Error('Invalid local fallback');}catch{try{body=await bounded(fallback+file,350000);}catch{console.warn('SEO_REPORT '+JSON.stringify({file,status:503,elapsed_ms:Date.now()-started}));res.setHeader('Cache-Control','no-store');return res.status(503).send('분석 자료를 일시적으로 조회할 수 없습니다.');}}}
+ if(file==='sitemap.xml'&&source==='build-fallback')body=require('../scripts/journal.cjs').sitemap(body,(await require('../scripts/journal.cjs').archive()).map(x=>x.date));
  const elapsed=Date.now()-started;res.setHeader('Server-Timing','seo;dur='+elapsed);if(source!=='published'||elapsed>1000)console.warn('SEO_REPORT '+JSON.stringify({file,source,status:200,elapsed_ms:elapsed}));
  res.setHeader('X-SEO-Snapshot',source);
  res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=300, stale-while-revalidate=120':'public, max-age=0, s-maxage=30');
