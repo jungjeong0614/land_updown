@@ -47,6 +47,32 @@ def legacy_rows(root):
 def pkey(f):
     return (f["province"],f["city"],f["month"])
 
+def confirmed_name_changes(previous, rows):
+    """Resolve a unique label change only for an identical complete trade multiset."""
+    prior = collections.defaultdict(collections.Counter)
+    incoming = collections.defaultdict(collections.Counter)
+    for (ident, trade), count in previous.items():
+        prior[ident][trade] += count
+    for row in rows:
+        incoming[identity(row)].update(tuple(t[:4]) for t in row[5])
+    def groups(items):
+        result = collections.defaultdict(list)
+        for ident, trades in items.items():
+            district, dong, name, area, jibun = ident
+            if not jibun or not name or len(trades) < 5:
+                continue
+            result[(district, dong, area, jibun, tuple(sorted(trades.items())))].append(ident)
+        return result
+    old, new = groups(prior), groups(incoming)
+    changes = {}
+    for key, ids in new.items():
+        if len(ids) != 1 or len(old.get(key, ())) != 1:
+            continue
+        before, after = old[key][0], ids[0]
+        if after not in prior and before not in incoming:
+            changes[after] = before
+    return changes
+
 def publish(root,source,dest,work):
     root,source,dest,work=map(pathlib.Path,(root,source,dest,work))
     if dest.resolve().is_relative_to(root.resolve()):
@@ -99,13 +125,19 @@ def publish(root,source,dest,work):
         pk=(pr,city,month)
         rows=json.loads((work/pathlib.Path(f["path"]).name).read_bytes())
         grouped=collections.defaultdict(list)
+        renames=confirmed_name_changes(previous[pk],rows)
+        if renames:
+            print("Confirmed label-only changes",pk,len(renames),flush=True)
         for r in rows:
             ident=identity(r)
             candidates=exact.get(fingerprint(pr,r),set())
             if len(candidates)!=1 and ident not in candidates:
                 short=shortened.get(fingerprint(pr,r,True),set())
                 if len(short)==1:candidates=short
-            if ident in candidates:canonical=ident
+            if ident in renames and not candidates:
+                canonical=renames[ident]
+                metrics["label_only_trades"]+=len(r[5])
+            elif ident in candidates:canonical=ident
             elif len(candidates)==1:canonical=next(iter(candidates))
             elif len(candidates)>1:
                 raise ValueError("Ambiguous existing apartment identity in "+str(pk))
