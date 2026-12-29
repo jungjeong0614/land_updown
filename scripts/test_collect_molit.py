@@ -116,12 +116,30 @@ class HistoricalCacheTest(unittest.TestCase):
     def test_retry_only_unreconciled_checkpoint(self):
         from collections import Counter
         from collect_molit import reusable_snapshot
-        from publish_molit import fingerprint
+        from publish_molit import identity
         row = ["성동구", "테스트동", "테스트", 59, "1", []]
         trades = [[20261101, 60000+i, 4, 1] for i in range(113)]
-        baseline = Counter((fingerprint("seoul",row),tuple(tx)) for tx in trades)
+        baseline = Counter((identity(row),tuple(tx)) for tx in trades)
         snapshot = {"province":"seoul", "rows":[row]}
         row[5] = trades[:49]+[trades[0]]*64
         self.assertFalse(reusable_snapshot(snapshot,baseline))
         row[5] = trades[:112]
         self.assertTrue(reusable_snapshot(snapshot,baseline))
+
+    def test_name_change_requires_exact_multiset_and_unique_match(self):
+        from collections import Counter
+        from publish_molit import confirmed_name_changes, identity
+        from collect_molit import reusable_snapshot
+        trades = [[20261130, 30000+i, i+1, 0] for i in range(32)]
+        old = ["성동구", "테스트동", "구명칭", 59, "1", trades]
+        new = [*old[:2], "새명칭", *old[3:]]
+        history = Counter((identity(old), tuple(t)) for t in trades)
+        self.assertEqual(confirmed_name_changes(history,[new]),{identity(new):identity(old)})
+        self.assertTrue(reusable_snapshot({"rows":[new]},history))
+        for bad in [[*new[:4], "2", trades], [*new[:5], trades[:-1]], [*new[:5], trades+[trades[0]]]]:
+            self.assertFalse(confirmed_name_changes(history,[bad]))
+        for field in range(4):
+            changed = [t[:] for t in trades]
+            changed[0][field] += 1
+            self.assertFalse(confirmed_name_changes(history,[[*new[:5],changed]]))
+        self.assertFalse(confirmed_name_changes(history,[new, [*new[:2], "다른단지", *new[3:]]]))
