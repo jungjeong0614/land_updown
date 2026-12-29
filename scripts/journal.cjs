@@ -13,7 +13,7 @@ function title({cases:[a,b]}){
  if(Math.abs(change)>=4)return a.name+' '+a.area+'㎡ '+money(a.price)+', 비슷한 층과 비교하면?';
  if(a.price>a.max)return a.name+' '+a.area+'㎡, 직전 90일 최고가보다 '+money(a.price-a.max)+' 높았어요';
  if(a.price<a.min)return a.name+' '+a.area+'㎡, 직전 90일 최저가보다 '+money(a.min-a.price)+' 낮았어요';
- return a.name+'과 '+b.name+', 층을 맞춰 본 거래가 차이';
+ return a.name+' · '+b.name+', 층을 맞춰 본 거래가 차이';
 }
 const link=(x,label)=>'<a class="ix-row" data-nav-event="open_market_report" href="'+url(x.date)+'"><small>'+esc(label)+' · <time datetime="'+x.date+'">'+x.date+'</time></small><strong>'+esc(title(x))+'</strong><span>'+esc(x.cases[0].city)+' · '+esc(x.cases[1].city)+' 중개거래 분석 →</span></a>';
 function valid(x){
@@ -52,10 +52,10 @@ function caseStudy(c){
 }
 function article(all,i){
  const x=all[i],[a,b]=x.cases,n=x.counts.reduce((a,b)=>a+b,0);
- const lead='서울 '+x.counts[0]+'건, 경기 '+x.counts[1]+'건, 인천 '+x.counts[2]+'건 중 '+a.name+'과 '+b.name+'의 계약가를 직전 90일 거래와 비교했습니다.';
+ const lead='서울 '+x.counts[0]+'건, 경기 '+x.counts[1]+'건, 인천 '+x.counts[2]+'건 중 두 단지('+a.name+' · '+b.name+')의 계약가를 직전 90일 거래와 비교했습니다.';
  const data={'@context':'https://schema.org','@type':'BlogPosting',headline:title(x),description:lead,datePublished:x.date,mainEntityOfPage:origin+url(x.date),author:{'@type':'Organization',name:'수도권 아파트 상승률 판독기',url:origin+'/guide.html'}};
- const difference=(a.price-a.mid)*(b.price-b.mid)<0?esc(a.name)+'은 직전 90일 중앙값보다 '+money(Math.abs(a.price-a.mid))+(a.price<a.mid?' 낮고, ':' 높고, ')+esc(b.name)+'은 '+money(Math.abs(b.price-b.mid))+(b.price<b.mid?' 낮습니다.':' 높습니다.'):'두 거래 모두 각 단지의 중앙값보다 '+(a.price>a.mid?'높았습니다.':'낮았습니다.');
- const body='<p class="ix-note">'+difference+' '+esc(a.name)+'은 전체 층 기준 '+signed(pct(a.price,a.mid))+', 비슷한 층 기준 '+signed(pct(a.price,a.near))+'입니다.</p>'+caseStudy(a)+caseStudy(b)+
+ const difference=(a.price-a.mid)*(b.price-b.mid)<0?esc(a.name)+' 거래는 직전 90일 중앙값보다 '+money(Math.abs(a.price-a.mid))+(a.price<a.mid?' 낮고, ':' 높고, ')+esc(b.name)+' 거래는 '+money(Math.abs(b.price-b.mid))+(b.price<b.mid?' 낮습니다.':' 높습니다.'):'두 거래 모두 각 단지의 중앙값보다 '+(a.price>a.mid?'높았습니다.':'낮았습니다.');
+ const body='<p class="ix-note">'+difference+' '+esc(a.name)+'의 가격 차이는 전체 층 기준 '+signed(pct(a.price,a.mid))+', 비슷한 층 기준 '+signed(pct(a.price,a.near))+'입니다.</p>'+caseStudy(a)+caseStudy(b)+
  '<h2>공개일과 계약일이 다른 이유</h2><p>'+x.previous+' 수집본과 비교해 '+x.date+'에 추가로 확인한 중개거래는 '+n.toLocaleString('ko-KR')+'건입니다. 이 중 '+x.week+'건('+ (100*x.week/n).toFixed(1)+'%)은 계약일로부터 7일 이상 지났고, 계약일부터 수집일까지의 일수 중앙값은 '+x.lag+'일입니다. 신고 시차와 정정이 있어 이 숫자를 하루 거래량으로 해석할 수 없습니다.</p>'+
  '<h2>내 아파트와 비교할 때</h2><p>같은 면적이라도 거래 층에 따라 비교 결과가 달라질 수 있습니다. 먼저 내 집과 가까운 층의 거래 건수를 확인하세요. 특히 '+esc((a.similar<=b.similar?a:b).name)+'처럼 비교 표본이 '+Math.min(a.similar,b.similar)+'건이면 한 건의 영향이 클 수 있습니다. 방향과 수리 상태, 동별 차이는 반영하지 않았습니다.</p>'+
  '<aside>실거래 분석 편집 기준 · '+x.date+' 수집본 기준 자동 분석입니다. 같은 단지·지번과 전용면적 정수부로 묶고 직거래와 지하층을 제외했습니다. 직전 90일 중 3일 이상에 걸쳐 5건 이상 거래되고 해당 층 ±3층에 3건 이상 있는 사례에서 가격 차이가 두드러진 두 건을 골랐습니다. 지역 전체를 대표하지 않습니다. 차이는 (계약가 ÷ 중앙값 − 1) × 100이며 이후 해제·정정될 수 있습니다.</aside>'+

@@ -221,6 +221,30 @@ def checkpoint_snapshot(output, entry, target, current):
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         return None
 
+def historical_samples(targets):
+    # Compare individual cached districts, never weaken the publisher's independent checks.
+    from publish_molit import legacy_rows, fingerprint
+    wanted = {(pr, district, int(ym)) for pr, _, district, ym in targets}
+    samples = collections.defaultdict(collections.Counter)
+    for pr, row in legacy_rows(pathlib.Path(__file__).resolve().parents[1]):
+        district = row[0].strip()
+        for tx in row[5]:
+            key = (pr, district, int(tx[0]) // 100)
+            if key in wanted:
+                samples[key][(fingerprint(pr, row), tuple(tx[:4]))] += 1
+    return samples
+
+def reusable_snapshot(snapshot, baseline):
+    from publish_molit import fingerprint
+    total = sum(baseline.values())
+    if total < 20:
+        return True
+    actual = collections.Counter(
+        (fingerprint(snapshot["province"], row), tuple(tx[:4]))
+        for row in snapshot["rows"] for tx in row[5]
+    )
+    return sum((baseline & actual).values()) >= total * .65
+
 def collect_targets(key, output, targets, mode, resume=False, budget=32*60):
     output.mkdir(parents=True, exist_ok=True)
     (output/"summary.json").unlink(missing_ok=True)
@@ -241,10 +265,14 @@ def collect_targets(key, output, targets, mode, resume=False, budget=32*60):
     def progress(state, kind=None):
         atomic_json(output/"progress.json", {"schema":1,"state":state,"total":len(targets),"completed":len(complete),"failed":len(failures),"reason":kind, "at":utcnow().isoformat()})
     pending = []
+    samples = historical_samples(targets) if entries else {}
     for target in targets:
         pr, code, district, ym = target
         name = f"{code}-{ym}"
         s = checkpoint_snapshot(output,entries.get(name,{}),target,utcnow()) if resume else None
+        if s is not None and not reusable_snapshot(s, samples.get((pr, district, int(ym)), collections.Counter())):
+            print(f"Recollecting {code}/{ym}: checkpoint does not match historical contracts", flush=True)
+            s = None
         if s is not None:
             complete[target] = s
             resumed.add(target)
