@@ -28,6 +28,9 @@
     }
   },
   "rewrites": [
+    {"source":"/insights","destination":"/api/today-home?route=insights"},
+    {"source":"/insights/volume","destination":"/api/today-home?route=volume"},
+    {"source":"/insights/mapo-yeongdeungpo","destination":"/api/today-home?route=districts"},
     {
       "source": "/",
       "destination": "/api/today-home"
@@ -219,7 +222,7 @@
       "includeFiles": "{market.html,public/seo-snapshot/**}"
     },
     "api/today-home.js": {
-      "includeFiles": "{index.html,public/today-snapshot.json}"
+      "includeFiles": "{index.html,gwanak-prugio-59.html,public/today-snapshot.json}"
     }
   }
 }

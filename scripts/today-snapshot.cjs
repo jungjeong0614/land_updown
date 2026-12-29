@@ -44,7 +44,9 @@ function buildSnapshot(rows,ld,manifest=null,daily=null){
  const regionRanks=P.map(p=>{const local=aptRank.filter(x=>x.p===p);return {p,city:cityRank.filter(x=>x.p===p).slice(0,5),aptTop:local.filter(x=>x.count===local[0]?.count),rise:rank(grouped[p],ld,202509).slice(0,5).map(compact)}});
  recent.sort((a,b)=>b.date-a.date||b.price-a.price||a.name.localeCompare(b.name,'ko'));
  const latestTrades=P.flatMap(p=>{const city=cityRank.find(x=>x.p===p);return recent.filter(x=>x.p===p&&x.city_key===city?.name).slice(0,3)});
- const snapshot={schema:1,source:manifest?'MOLIT':'bundled',collected_at:manifest?.collected_at||null,latest_contract:latest,month,months:[...months].sort((a,b)=>a[0]-b[0]).slice(-6).map(([ym,counts])=>({ym,...counts})),cityTop,aptTop,riseTop,regionRanks,latestTrades,contract_days:contractDays(rows,latest),topics:THEMES.map(([p,lo,hi])=>({p,lo,hi,rank:rank(grouped[p],ld,202509,lo*10000,hi*10000).slice(0,5).map(compact)})),daily};
+ const prior=month%100===1?month-89:month-1;
+ const baseline=months.get(prior-100);
+ const snapshot={yearAgo:baseline?{ym:prior-100,...baseline}:null,schema:1,source:manifest?'MOLIT':'bundled',collected_at:manifest?.collected_at||null,latest_contract:latest,month,months:[...months].sort((a,b)=>a[0]-b[0]).slice(-6).map(([ym,counts])=>({ym,...counts})),cityTop,aptTop,riseTop,regionRanks,latestTrades,contract_days:contractDays(rows,latest),topics:THEMES.map(([p,lo,hi])=>({p,lo,hi,rank:rank(grouped[p],ld,202509,lo*10000,hi*10000).slice(0,5).map(compact)})),daily};
  if(!validSnapshot(snapshot))throw Error('Today: invalid generated snapshot');
  return snapshot;
 }

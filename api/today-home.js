@@ -26,7 +26,9 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
    const region=req.query?.today_region??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('today_region');
    const view=req.query?.route||new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('route')||'today';
    const day=req.query?.contract_day??new URL(req.url||'/', 'https://land-updown.vercel.app').searchParams.get('contract_day');
-   const html=renderHome(template(),s,region||'seoul',view,day||'');
+   const html=['insights','volume','districts'].includes(view)
+    ?require('../scripts/insights.cjs').page(s,view,fs.readFileSync(path.join(root,'gwanak-prugio-59.html'),'utf8'))
+    :renderHome(template(),s,region||'seoul',view,day||'');
    const elapsed=Date.now()-started;
    res.setHeader('Content-Type','text/html; charset=utf-8');
    res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=300, stale-while-revalidate=86400':'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
