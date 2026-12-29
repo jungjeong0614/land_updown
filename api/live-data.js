@@ -10,7 +10,7 @@ module.exports=async(req,res)=>{
  const file=req.query?.file;
  if(typeof file!=='string'||!allowed(file))return res.status(404).end();
  try{
-  const r=await fetch(upstream+file,{signal:AbortSignal.timeout(9000),redirect:'error'});
+  const r=await fetch(upstream+file+(file==='manifest.json'?'?minute='+Math.floor(Date.now()/60000):''),{signal:AbortSignal.timeout(9000),redirect:'error'});
   if(!r.ok)throw Error('Dataset unavailable');
   const bytes=Buffer.from(await r.arrayBuffer());
   if(bytes.length>3500000)throw Error('Dataset too large');
@@ -26,7 +26,7 @@ module.exports=async(req,res)=>{
    return res.status(200).json(summary);
   }
   res.setHeader('Content-Type','application/json; charset=utf-8');
-  res.setHeader('Cache-Control',file==='manifest.json'?'public, max-age=0, s-maxage=60, stale-while-revalidate=120':'public, max-age=31536000, s-maxage=31536000, immutable');
+  res.setHeader('Cache-Control',file==='manifest.json'?'public, max-age=0, s-maxage=30, stale-while-revalidate=15':'public, max-age=31536000, s-maxage=31536000, immutable');
   if(req.method==='HEAD')return res.status(200).end();
   return res.status(200).send(bytes);
  }catch(e){res.setHeader('Cache-Control','no-store');return res.status(503).json({error:'검증된 최신 자료를 일시적으로 조회할 수 없습니다.'});}

@@ -4,7 +4,7 @@ const {validSnapshot,renderHome}=require('../scripts/today-snapshot.cjs');
 const root=path.resolve(__dirname,'..');
 const upstream='https://raw.githubusercontent.com/jungjeong0614/land_updown/molit-data/data/seo/today.json';
 async function remote(){
- const r=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(1800)});
+ const r=await fetch(upstream+'?minute='+Math.floor(Date.now()/60000),{redirect:'error',signal:AbortSignal.timeout(1800)});
  if(!r.ok)throw Error('upstream_'+r.status);
  const b=await r.arrayBuffer();if(b.byteLength>500000)throw Error('oversize');
  const s=JSON.parse(Buffer.from(b));if(!validSnapshot(s)||s.source!=='MOLIT')throw Error('invalid_snapshot');return s;
@@ -50,7 +50,7 @@ function createHandler({fetchRemote=remote,template=readTemplate,fallback=readFa
     :renderHome(template(),s,region||'seoul',view,day||'');
    const elapsed=Date.now()-started;
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=300, stale-while-revalidate=86400':'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
+   res.setHeader('Cache-Control',source==='published'?'public, max-age=0, s-maxage=90, stale-while-revalidate=60':'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
    res.setHeader('X-Today-Snapshot',source);
    res.setHeader('X-Today-Data-Date',String(s.latest_contract));
    if(s.collected_at)res.setHeader('X-Today-Collected-At',s.collected_at);
