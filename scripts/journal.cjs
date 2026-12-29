@@ -26,13 +26,13 @@ async function archive(){
  if(pending)return pending;
  pending=(async()=>{
   try{
-   const r=await fetch('https://raw.githubusercontent.com/jungjeong0614/land_updown/molit-data/data/journal.json',{redirect:'error',signal:AbortSignal.timeout(2500)});
+   const r=await fetch('https://raw.githubusercontent.com/jungjeong0614/land_updown/molit-data/data/journal.json?minute='+Math.floor(Date.now()/60000),{redirect:'error',signal:AbortSignal.timeout(2500)});
    if(!r.ok)throw Error('HTTP '+r.status);
    const buf=await r.arrayBuffer();
    if(buf.byteLength>12000000)throw Error('invalid size');
    const value=JSON.parse(Buffer.from(buf));
    if(!validArchive(value)||value.length<last.length)throw Error('invalid archive');
-   last=value;until=Date.now()+120000;
+   last=value;until=Date.now()+45000;
   }catch(e){console.warn('JOURNAL_FALLBACK',e.message);until=Date.now()+15000;}
   return last;
  })();
