@@ -12,7 +12,7 @@ fi
 python scripts/publish_molit.py --root "$GITHUB_WORKSPACE" --input staging/molit-capital --destination "$dir" --work "$RUNNER_TEMP/molit-verified"
 printf '%s\n' '{"git":{"deploymentEnabled":{"molit-data":false}}}' > "$dir/vercel.json"
 if node scripts/seo-live.cjs publish "$dir"; then
-  git -C "$dir" add data/seo
+  git -C "$dir" add data/seo data/journal.json
 else
   echo '::warning::Report generation failed; retaining last verified report snapshot and retrying after data publication.'
 fi

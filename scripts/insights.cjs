@@ -1,5 +1,6 @@
 'use strict';
 const {monthlyComparison}=require('./monthly-comparison.cjs');
+const journal=require('./journal.cjs');
 const names=['서울','경기','인천','수도권'];
 const paths={insights:'/insights',volume:'/insights/volume',districts:'/insights/mapo-yeongdeungpo',complex:'/gwanak-prugio-59.html'};
 const fmt=n=>n.toLocaleString('ko-KR'), month=n=>Math.floor(n/100)+'년 '+n%100+'월';
@@ -53,14 +54,14 @@ function entries(s,skip='',filter=false){
 }
 function feature(s){
  const v=volume(s);
- return '<section class="ix"><div class="ix-head"><b>실거래 분석</b>'+anchor(paths.insights,'전체 보기 ›')+'</div>'+anchor(paths.volume,'<strong>'+v.title+'</strong><span>'+v.sub+'</span>'+v.graph+'<span>직거래 포함 · 비교 근거 보기 →</span>','ix-card')+entries(s,'volume')+'</section>';
+ return '<section class="ix"><div class="ix-head"><b>실거래 분석</b>'+anchor(paths.insights,'전체 보기 ›')+'</div>'+anchor(paths.volume,'<strong>'+v.title+'</strong><span>'+v.sub+'</span>'+v.graph+'<span>직거래 포함 · 비교 근거 보기 →</span>','ix-card')+journal.link(journal.valid(s.journalHead)?s.journalHead:journal.seed[0],'날짜별 분석')+entries(s,'volume')+'</section>';
 }
-function page(s,key,template){
- const listing=key==='insights',r=listing?{title:'실거래 분석',sub:'수도권 아파트 거래량과 가격 변화를 거래표와 함께 확인하세요.'}:key==='volume'?volume(s):district;
- const url='https://land-updown.vercel.app'+paths[key];
+function page(s,key,template,issues=journal.seed,edition=null){
+ const listing=key==='insights',r=edition|| (listing?{title:'실거래 분석',sub:'수도권 아파트 거래량과 가격 변화를 거래표와 함께 확인하세요.'}:key==='volume'?volume(s):district);
+ const url='https://land-updown.vercel.app'+(r.path||paths[key]);
  const head=template.slice(0,template.indexOf('<title>'))+'<title>'+r.title+' | 수도권 아파트 상승률 판독기</title><meta name="description" content="'+r.sub+'"><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+r.title+'"><meta property="og:url" content="'+url+'"><meta property="og:description" content="'+r.sub+'">'+template.slice(template.indexOf('<style>'),template.indexOf('<main>')).replace('</head>','<link rel="stylesheet" href="/insights.css"></head>');
- const list=daily(s)+'<div class="ix-filter" hidden>'+['전체','거래량','지역 비교','단지 분석'].map((v,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+v+'</button>').join('')+'</div>'+entries(s,'',true)+'<script src="/insights.js" defer></script>';
+ const list=listing?daily(s)+journal.list(issues)+'<h2>주제별 분석</h2>'+'<div class="ix-filter" hidden>'+['전체','거래량','지역 비교','단지 분석'].map((v,i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+v+'</button>').join('')+'</div>'+entries(s,'',true)+'<script src="/insights.js" defer></script>':'';
  const article='<article>'+r.body+'<p>출처 · <a href="https://rt.molit.go.kr/">국토교통부 실거래가 공개시스템 ↗</a></p><a class="ix-action" href="/search" data-nav-event="report_to_search">내 조건으로 상승률 비교하기 →</a></article><h2>함께 읽기</h2>'+entries(s,key);
- return head+'<main class="ix ix-page"><a href="/">‹ 오늘</a>　'+(listing?'':anchor(paths.insights,'실거래 분석 목록'))+'<h1>'+r.title+'</h1><small>'+r.sub+'</small>'+(listing?list:article)+template.slice(template.indexOf('<footer>'));
+ return (edition?head.replace('</head>',()=>r.meta+'</head>'):head)+'<main class="ix ix-page"><a href="/">‹ 오늘</a>　'+(listing?'':anchor(paths.insights,'실거래 분석 목록'))+(edition?'<p><time datetime="'+r.date+'">'+r.date+' 발행</time> · 수도권 아파트 상승률 판독기</p>':'')+'<h1>'+r.title+'</h1><small>'+r.sub+'</small>'+(listing?list:article)+template.slice(template.indexOf('<footer>'));
 }
 module.exports={feature,page,compare};
