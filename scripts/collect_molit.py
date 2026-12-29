@@ -243,7 +243,19 @@ def reusable_snapshot(snapshot, baseline):
         (fingerprint(snapshot["province"], row), tuple(tx[:4]))
         for row in snapshot["rows"] for tx in row[5]
     )
-    return sum((baseline & actual).values()) >= total * .65
+    overlap = sum((baseline & actual).values())
+    if overlap >= total * .65:
+        return True
+    # Counts only. Never log raw rows or personal information.
+    def project(data, omit):
+        result = collections.Counter()
+        for (ident, tx), n in data.items():
+            result[tuple(v for i, v in enumerate(ident + tx) if i != omit)] += n
+        return result
+    fields = ["province", "city", "dong", "name", "area", "lot", "date", "price", "floor", "broker"]
+    stats = {k:sum((project(baseline, i) & project(actual, i)).values()) for i,k in enumerate(fields)}
+    print("Historical match diagnostic", overlap, total, stats, flush=True)
+    return False
 
 def collect_targets(key, output, targets, mode, resume=False, budget=32*60):
     output.mkdir(parents=True, exist_ok=True)
